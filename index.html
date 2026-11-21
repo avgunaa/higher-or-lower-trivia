@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Higher or Lower: Absurd Edition</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#170d2b; --bg2:#2a1450;
+    --ink:#1d1330; --cream:#fff3dc; --coral:#ff6b57; --mint:#2fd9a4; --lemon:#ffd23f; --grape:#8b5cf6;
+    --muted:#b9a9db;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{
+    font-family:"Bricolage Grotesque",system-ui,-apple-system,"Segoe UI",sans-serif;
+    background:radial-gradient(1200px 600px at 20% -10%,#3b1d6e 0%,transparent 60%),
+               radial-gradient(900px 500px at 110% 110%,#5a1f4f 0%,transparent 55%),var(--bg);
+    color:#fff; min-height:100%; display:flex; flex-direction:column; align-items:center;
+    -webkit-tap-highlight-color:transparent;
+  }
+  .wrap{width:100%;max-width:900px;padding:16px 16px 28px;display:flex;flex-direction:column;gap:12px;flex:1}
+  header{display:flex;justify-content:space-between;align-items:center;gap:8px}
+  .logo{font-weight:800;font-size:18px;letter-spacing:-.3px;line-height:1.05}
+  .logo span{color:var(--lemon)}
+  .scores{display:flex;gap:8px}
+  .pill{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);border-radius:999px;padding:6px 12px;font-size:13px;color:var(--muted);white-space:nowrap}
+  .pill b{color:#fff;font-size:15px;margin-left:4px}
+  .pill.hot b{color:var(--lemon)}
+
+  .board{display:flex;flex-direction:column;gap:12px;position:relative}
+  @media (min-width:760px){ .board{flex-direction:row} .card{flex:1} .vs{position:absolute!important;left:50%;top:50%;transform:translate(-50%,-50%);margin:0!important} }
+  .card{
+    border-radius:24px;padding:22px 20px;min-height:220px;position:relative;overflow:hidden;
+    display:flex;flex-direction:column;justify-content:center;gap:10px;
+    box-shadow:0 10px 30px rgba(0,0,0,.35);
+    transition:transform .35s cubic-bezier(.2,.9,.3,1.2), opacity .25s;
+  }
+  .card.known{background:var(--cream);color:var(--ink)}
+  .card.challenger{background:linear-gradient(160deg,#ff8a5c,#ff5277);color:#fff}
+  .card .tag{font-size:12px;font-weight:800;letter-spacing:1.4px;text-transform:uppercase;opacity:.6}
+  .card .label{font-size:clamp(21px,5.2vw,30px);font-weight:800;line-height:1.12;letter-spacing:-.4px}
+  .card .value{font-size:clamp(30px,8vw,46px);font-weight:800;letter-spacing:-1px;line-height:1;word-break:break-word}
+  .card.known .value{color:var(--grape)}
+  .card .sub{font-size:15px;opacity:.85}
+  .vs{
+    position:relative;align-self:center;margin:-33px 0;z-index:3;
+    width:54px;height:54px;border-radius:50%;background:var(--bg);border:3px solid var(--lemon);
+    display:grid;place-items:center;font-weight:800;color:var(--lemon);font-size:16px;
+    transition:background .25s,border-color .25s,color .25s;
+  }
+  .vs.ok{background:var(--mint);border-color:#fff;color:var(--ink)}
+  .vs.bad{background:var(--coral);border-color:#fff;color:#fff}
+  .btns{display:flex;gap:10px;margin-top:6px}
+  .btn{
+    appearance:none;border:0;cursor:pointer;font-family:inherit;font-weight:800;font-size:18px;
+    padding:14px 16px;border-radius:16px;flex:1;transition:transform .08s, filter .15s;
+    display:flex;align-items:center;justify-content:center;gap:8px;
+  }
+  .btn:active{transform:scale(.97)}
+  .btn:focus-visible{outline:3px solid var(--lemon);outline-offset:2px}
+  .btn.more{background:#fff;color:#e0434f}
+  .btn.fewer{background:rgba(0,0,0,.22);color:#fff;border:2px solid rgba(255,255,255,.7)}
+  .btn.primary{background:var(--lemon);color:var(--ink)}
+  .btn.ghost{background:rgba(255,255,255,.1);color:#fff;border:1px solid rgba(255,255,255,.2)}
+
+  .reveal{
+    background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);border-radius:20px;
+    padding:16px 18px;display:none;flex-direction:column;gap:10px;animation:pop .35s ease;
+  }
+  .reveal.show{display:flex}
+  .verdict{font-weight:800;font-size:20px}
+  .verdict.ok{color:var(--mint)} .verdict.bad{color:var(--coral)}
+  .fact{font-size:16px;line-height:1.45;color:#eee6ff}
+  .src{font-size:13px;color:var(--muted)}
+  .src a{color:var(--muted)}
+  @keyframes pop{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+  .shake{animation:shake .4s}
+  @keyframes shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-8px)}40%{transform:translateX(8px)}60%{transform:translateX(-5px)}80%{transform:translateX(5px)}}
+  .slide-in{animation:slidein .4s cubic-bezier(.2,.9,.3,1.1)}
+  @keyframes slidein{from{opacity:0;transform:translateY(24px) scale(.97)}to{opacity:1;transform:none}}
+
+  .screen{
+    position:fixed;inset:0;z-index:10;display:none;align-items:center;justify-content:center;padding:20px;
+    background:rgba(16,8,32,.82);backdrop-filter:blur(6px);
+  }
+  .screen.show{display:flex}
+  .panel{
+    width:100%;max-width:440px;background:linear-gradient(170deg,#2c1656,#1b0f35);border:1px solid rgba(255,255,255,.14);
+    border-radius:28px;padding:28px 24px;text-align:center;display:flex;flex-direction:column;gap:14px;
+    box-shadow:0 20px 60px rgba(0,0,0,.5);animation:pop .35s ease;
+  }
+  .panel h1{font-size:34px;line-height:1;letter-spacing:-1px}
+  .panel h1 span{color:var(--lemon);display:block;font-size:22px;letter-spacing:0;margin-top:6px}
+  .panel p{color:#ddd2f5;font-size:16px;line-height:1.45}
+  .big{font-size:72px;font-weight:800;line-height:1;color:var(--lemon)}
+  .rank{font-weight:800;font-size:20px}
+  .rules{text-align:left;display:flex;flex-direction:column;gap:8px;font-size:15px;color:#ddd2f5}
+  .rules div{display:flex;gap:10px}
+  .rules i{font-style:normal}
+  .small{font-size:13px;color:var(--muted)}
+  .row{display:flex;gap:10px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="logo">Higher or Lower<br><span>Absurd Edition</span></div>
+    <div class="scores">
+      <div class="pill hot">Streak<b id="streak">0</b></div>
+      <div class="pill">Best<b id="best">0</b></div>
+    </div>
+  </header>
+
+  <div class="board" id="board">
+    <div class="card known" id="knownCard">
+      <div class="tag">Number of…</div>
+      <div class="label" id="knownLabel"></div>
+      <div class="value" id="knownValue"></div>
+    </div>
+    <div class="vs" id="vs">VS</div>
+    <div class="card challenger" id="chalCard">
+      <div class="tag">Number of…</div>
+      <div class="label" id="chalLabel"></div>
+      <div class="sub" id="chalSub"></div>
+      <div class="value" id="chalValue" style="display:none"></div>
+      <div class="btns" id="guessBtns">
+        <button class="btn more" id="btnMore">▲ More</button>
+        <button class="btn fewer" id="btnFewer">▼ Fewer</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="reveal" id="reveal">
+    <div class="verdict" id="verdict"></div>
+    <div class="fact" id="fact"></div>
+    <div class="src" id="src"></div>
+    <button class="btn primary" id="btnNext">Next →</button>
+  </div>
+</div>
+
+<div class="screen show" id="startScreen">
+  <div class="panel">
+    <h1>Higher or Lower<span>Absurd Edition</span></h1>
+    <div class="rules">
+      <div><i>🔢</i><span>You'll see a real, weirdly specific number.</span></div>
+      <div><i>🤔</i><span>Guess if the next thing has <b>more</b> or <b>fewer</b>.</span></div>
+      <div><i>🔥</i><span>Keep the streak going. It gets sneakier the longer you last.</span></div>
+    </div>
+    <button class="btn primary" id="btnStart">Let's play</button>
+    <div class="small" id="countNote"></div>
+  </div>
+</div>
+
+<div class="screen" id="overScreen">
+  <div class="panel">
+    <div class="small">FINAL STREAK</div>
+    <div class="big" id="finalScore">0</div>
+    <div class="rank" id="rankTitle"></div>
+    <p id="overMsg"></p>
+    <div class="row">
+      <button class="btn primary" id="btnAgain">Play again</button>
+      <button class="btn ghost" id="btnCopy">Copy score</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ---------- DATA ----------
+// v = the number, d = how to display it (optional), f = reveal fact, s = source, u = source link
+const ITEMS = [
+ {l:"Bones in an adult human body", v:206, f:"Babies are born with closer to 300 bony bits, and many fuse together as they grow.", s:"Standard human anatomy"},
+ {l:"Hearts in an octopus", v:3, f:"Two pump blood through the gills, one pumps it around the body. Its blood is blue, too.", s:"Standard marine biology"},
+ {l:"Keys on a standard piano", v:88, f:"52 white keys and 36 black ones.", s:"Standard piano design"},
+ {l:"Neck bones in a giraffe", v:7, f:"Exactly the same as you. Each giraffe vertebra can be over 25 cm long, though.", s:"Standard mammal anatomy"},
+ {l:"Bones in a shark", v:0, f:"Zero! A shark's skeleton is made entirely of cartilage, the same bendy stuff as your nose.", s:"Standard marine biology"},
+ {l:"People who have walked on the Moon", v:12, f:"All 12 walked on it between 1969 and 1972, during Apollo 11 to Apollo 17.", s:"NASA Apollo program record"},
+ {l:"Member states of the United Nations", v:193, f:"South Sudan was the most recent to join, in 2011.", s:"United Nations"},
+ {l:"Countries that border China", v:14, f:"China ties with Russia for the most neighboring countries.", s:"Standard world geography"},
+ {l:"Time zones in Russia", v:11, f:"When it's breakfast in Kaliningrad, it's dinnertime in Kamchatka.", s:"Standard world geography"},
+ {l:"Official time zones in China", v:1, f:"The whole country, about 5,000 km wide, runs on Beijing time.", s:"Standard world geography"},
+ {l:"Squares (of every size) on a chessboard", v:204, f:"Not 64! Count every 1×1, 2×2, all the way up to the 8×8 board itself: 1+4+9+…+64 = 204.", s:"Math"},
+ {l:"Possible chess positions after each player's first move", v:400, f:"White has 20 opening moves, and Black has 20 replies. 20 × 20 = 400.", s:"Math"},
+ {l:"Ways to make change for $1 (pennies to half-dollars)", v:292, f:"A classic puzzle. Add the $1 coin itself as an option and it becomes 293.", s:"Math"},
+ {l:"Possible games of tic-tac-toe", v:255168, f:"That counts every distinct sequence of moves until someone wins or the board fills.", s:"Math"},
+ {l:"Ways to scramble a Rubik's Cube", v:43252003274489856000, d:"43 quintillion", f:"Exactly 43,252,003,274,489,856,000. Yet every one can be solved in 20 moves or fewer.", s:"Math"},
+ {l:"Ways to shuffle a deck of 52 cards", v:8.0658e67, d:"8 × 10⁶⁷", f:"That's an 8 followed by 67 digits. Any well-shuffled deck you hold is almost certainly in an order no one has ever seen.", s:"Math (52 factorial)"},
+ {l:"Valid completed Sudoku grids", v:6670903752021072936960, d:"6.7 sextillion", f:"Exactly 6,670,903,752,021,072,936,960, worked out by computer in 2005.", s:"Felgenhauer & Jarvis, 2005"},
+ {l:"Dots on a double-six domino set", v:168, f:"28 tiles, and each number from 0 to 6 shows up 8 times.", s:"Math"},
+ {l:"Dots on a pair of dice", v:42, f:"21 on each die, since 1+2+3+4+5+6 = 21.", s:"Math"},
+ {l:"Earths that could fit inside the Sun", v:1300000, d:"1.3 million", f:"And the Sun is a fairly average-sized star.", s:"NASA"},
+ {l:"Earths that could fit inside Jupiter", v:1300, f:"Jupiter is more than twice as massive as all the other planets combined.", s:"NASA"},
+ {l:"Seconds in a (non-leap) year", v:31536000, f:"365 × 24 × 60 × 60. A leap year adds another 86,400.", s:"Math"},
+ {l:"Steps to the top of the Eiffel Tower", v:1665, f:"Visitors can only climb 674 of them, as far as the second floor. The rest is staff-only.", s:"Eiffel Tower press kit", u:"https://sete.toureiffel.paris/sites/default/files/2024-07/The%20Eiffel%20Tower%20Press%20Kit%20-%20July%202024.pdf"},
+ {l:"Light bulbs that make the Eiffel Tower sparkle", v:20000, f:"The sparkle runs for five minutes at the start of every hour after dark.", s:"Eiffel Tower press kit", u:"https://sete.toureiffel.paris/sites/default/files/2024-07/The%20Eiffel%20Tower%20Press%20Kit%20-%20July%202024.pdf"},
+ {l:"Rivets in the Eiffel Tower", v:2500000, d:"2.5 million", f:"They hold together around 18,000 separate iron parts.", s:"Eiffel Tower press kit", u:"https://sete.toureiffel.paris/sites/default/files/2024-07/The%20Eiffel%20Tower%20Press%20Kit%20-%20July%202024.pdf"},
+ {l:"Islands in Sweden", v:267570, f:"The most of any country. Fewer than 1,000 of them have people living on them year-round.", s:"Statistics Sweden (2013 count)", u:"https://scb.se/en/finding-statistics/statistics-by-subject-area/housing-construction-and-building/land-use/land-use-in-proximity-to-shoreline/pong/statistical-news/coast-shores-and-islands-in-sweden-2013"},
+ {l:"Islands in Norway", v:239057, f:"That counts islands bigger than 10 square meters. Add the tiny skerries and it's over 320,000.", s:"Norwegian Mapping Authority, via Wikipedia", u:"https://en.wikipedia.org/wiki/List_of_countries_by_number_of_islands"},
+ {l:"Islands in the Philippines", v:7641, f:"Thousands of them are so small they've never been named.", s:"Wikipedia list of countries by islands", u:"https://en.wikipedia.org/wiki/List_of_countries_by_number_of_islands"},
+ {l:"Lakes in Finland", v:187888, f:"Nicknamed the 'land of a thousand lakes', which undersells it by about 186,888.", s:"This is Finland (official)", u:"https://finland.fi/?p=16769"},
+ {l:"Saunas in Finland", v:3000000, d:"About 3 million", f:"In a country of about 5.6 million people. There are more saunas than cars.", s:"Guinness World Records", u:"https://www.guinnessworldrecords.com/world-records/111853-most-saunas-per-capita"},
+ {l:"Sailors in the navy of landlocked Bolivia", v:5000, d:"About 5,000", f:"Bolivia lost its coastline in 1884 but kept a navy. It patrols Lake Titicaca and the rivers.", s:"Wikipedia: Bolivian Navy", u:"https://en.wikipedia.org/wiki/Bolivian_Navy"},
+ {l:"Ancient pyramids in Sudan", v:230, f:"Sudan has the most ancient pyramids of any country, about twice as many as Egypt.", s:"Guinness World Records (2025)", u:"https://www.guinnessworldrecords.com/world-records/779653-most-ancient-pyramids-country"},
+ {l:"Ancient pyramids in Egypt", v:118, d:"About 118", f:"Scholars argue over the exact count, but it's well behind Sudan.", s:"Live Science", u:"https://livescience.com/archaeology/ancient-egyptians/how-many-ancient-egyptian-pyramids-are-there"},
+ {l:"Steps on the world's longest staircase", v:11674, f:"It runs beside a Swiss mountain railway up the Niesen. It's open to the public only for one race a year.", s:"Guinness World Records", u:"https://www.guinnessworldrecords.com/world-records/68979-longest-stairway"},
+ {l:"Legs on the world's leggiest millipede", v:1306, f:"Discovered in 2021, 60 m underground in Australia. It was the first millipede to actually have 1,000+ legs.", s:"Marek et al., Scientific Reports (2021)", u:"https://www.npr.org/2021/12/17/1065101622/millipede-1300-legs-australia"},
+ {l:"Ants on Earth for every human", v:2500000, d:"2.5 million", f:"About 20 quadrillion ants in total. Together they outweigh all wild birds and mammals.", s:"PNAS study (2022), via NPR", u:"https://www.npr.org/2022/09/21/1124216118/ants-number-study-quadrillion"},
+ {l:"Known species (and subspecies) of ant", v:15700, d:"About 15,700", f:"Ants live on every continent except Antarctica.", s:"NPR", u:"https://www.wgbh.org/news/national/2022-09-21/the-number-of-ants-on-earth-has-a-mass-greater-than-all-birds-and-mammals-combined"},
+ {l:"Pipes in the world's largest pipe organ", v:33112, f:"It's in Boardwalk Hall in Atlantic City and can be loud enough to hurt your ears.", s:"Wikipedia: Boardwalk Hall Auditorium Organ", u:"https://en.wikipedia.org/wiki/Boardwalk_Hall_Auditorium_Organ"},
+ {l:"Windows on the Empire State Building", v:6514, f:"The building also has its own ZIP code: 10118.", s:"Empire State Building", u:"https://esbnyc.com/about/facts-figures"},
+ {l:"Stairs to the 102nd floor of the Empire State Building", v:1860, f:"There's an annual race up them. The fastest runners finish in about 10 minutes.", s:"Empire State Building", u:"https://esbnyc.com/about/facts-figures"},
+ {l:"Bricks in the Empire State Building", v:10000000, d:"10 million", f:"It was built in just 1 year and 45 days.", s:"Empire State Building", u:"https://esbnyc.com/about/facts-figures"},
+ {l:"Rooms in Buckingham Palace", v:775, f:"That includes 188 bedrooms just for staff.", s:"The Royal Family (official)", u:"https://www.royal.uk/royal-residences-buckingham-palace"},
+ {l:"Bathrooms in Buckingham Palace", v:78, f:"For 775 rooms. That's one bathroom for every 10 rooms or so.", s:"The Royal Family (official)", u:"https://www.royal.uk/royal-residences-buckingham-palace"},
+ {l:"Doors in Buckingham Palace", v:1514, f:"There are also 760 windows, cleaned about every six weeks.", s:"Yahoo News UK", u:"https://uk.news.yahoo.com/five-fabulous-things-didn-apos-170032836.html"},
+ {l:"Rooms in the White House", v:132, f:"Spread across six levels of the Residence.", s:"White House archives", u:"https://georgewbush-whitehouse.archives.gov/history/facts.html"},
+ {l:"Bathrooms in the White House", v:35, f:"Fewer than half as many as Buckingham Palace.", s:"White House archives", u:"https://georgewbush-whitehouse.archives.gov/history/facts.html"},
+ {l:"Doors in the White House", v:412, f:"There are also 147 windows and 3 elevators.", s:"White House archives", u:"https://georgewbush-whitehouse.archives.gov/history/facts.html"},
+ {l:"Fireplaces in the White House", v:28, f:"Plus a one-lane bowling alley in the basement.", s:"White House archives", u:"https://georgewbush-whitehouse.archives.gov/history/facts.html"},
+ {l:"Feathers on a tundra swan", v:25216, f:"Someone actually counted them. At least 80% are on its long neck.", s:"BirdNote", u:"https://www.birdnote.org/node/15491"},
+ {l:"Feathers on an emperor penguin", v:80000, d:"About 80,000", f:"Lots of tiny, tightly packed feathers make a waterproof coat.", s:"BirdNote", u:"https://www.birdnote.org/node/15491"},
+ {l:"Feathers on a bald eagle", v:7000, d:"About 7,000", f:"Way fewer than a swan, despite the bald eagle's big reputation.", s:"Bird Watcher's General Store", u:"https://www.birdwatchersgeneralstore.com/the-bird-with-the-most-feathers/"},
+ {l:"Ridges on the edge of a US quarter", v:119, f:"Ridges were added so people could tell if someone had shaved metal off a silver coin.", s:"US Mint specs, via Wikipedia", u:"https://en.wikipedia.org/wiki/Quarter_(United_States_coin)"},
+ {l:"Ridges on the edge of a US dime", v:118, f:"Just one fewer than a quarter. Sneaky.", s:"US Mint specs, via Wikipedia", u:"https://en.wikipedia.org/wiki/Dime_(United_States_coin)"},
+ {l:"Ridges on the edge of a US half dollar", v:150, f:"The half dollar is mostly a collector's coin now.", s:"US Mint specs", u:"https://learn.apmex.com/answers/how-many-ridges-are-on-u-s-coins/"},
+ {l:"Languages spoken in Papua New Guinea", v:840, f:"That's the most of any country, in a population of about 9 million.", s:"Ethnologue", u:"https://www.ethnologue.com/country/PG"},
+ {l:"Eyes on a scallop", v:200, d:"Up to 200", f:"Each tiny eye uses a mirror, not a lens, to focus light, like a telescope.", s:"Smithsonian Magazine", u:"https://www.smithsonianmag.com/science-nature/what-scallops-many-eyes-can-teach-us-about-evolution-vision-180972099/"},
+ {l:"Muscles in each of a cat's ears", v:32, f:"That's why cats can swivel each ear about 180 degrees on its own.", s:"PetMD", u:"https://www.petmd.com/cat/general-health/cat-ear-facts"},
+ {l:"Muscles in a human's outer ear", v:6, f:"Which is why only some people can wiggle their ears.", s:"PetMD", u:"https://www.petmd.com/cat/general-health/cat-ear-facts"},
+ {l:"Letters in the Khmer (Cambodian) alphabet", v:74, f:"Guinness World Records lists it as the longest alphabet.", s:"WorldAtlas", u:"https://www.worldatlas.com/articles/which-language-has-the-largest-alphabet.html"},
+ {l:"Letters in the Hawaiian alphabet", v:13, f:"5 vowels and 8 consonants, including the ʻokina, a glottal stop.", s:"Standard Hawaiian orthography"},
+ {l:"Letters in the world's longest place name", v:85, f:"It's a hill in New Zealand: Taumatawhakatangihanga­koauauotamatea­turipukakapikimaunga­horonukupokaiwhen­uakitanatahu.", s:"NZ Herald", u:"https://nzherald.co.nz/hawkes-bay-today/news/te-wiki-o-te-reo-maori-mana-whenua-want-understanding-of-worlds-longest-place-name-to-grow/C2AAOK4EZMNRXJGRYI35K5W35A"},
+ {l:"Different words in Green Eggs and Ham", v:50, f:"Dr. Seuss's editor bet him $50 that he couldn't write a book with only 50 different words.", s:"Wikipedia: Green Eggs and Ham", u:"https://en.wikipedia.org/wiki/Green_Eggs_and_Ham"},
+ {l:"Different words in The Cat in the Hat", v:236, f:"Its success is what led to the 50-word bet for Green Eggs and Ham.", s:"Wikipedia: Green Eggs and Ham", u:"https://en.wikipedia.org/wiki/Green_Eggs_and_Ham"},
+ {l:"Competitive Oscars won by Walt Disney", v:22, f:"That's the most of any person. He also got 4 honorary ones, for 26 in total.", s:"CBS News", u:"https://www.cbsnews.com/amp/boston/news/who-has-the-most-oscars"},
+ {l:"Oscar nominations for Walt Disney", v:59, f:"Also the record for any individual.", s:"CBS News / USA Today", u:"https://www.aol.com/most-oscars-records-know-academy-140008635.html"},
+ {l:"Hot dogs in the Nathan's eating contest record", v:76, f:"Joey Chestnut ate 76 hot dogs, buns included, in 10 minutes in 2021.", s:"Guinness World Records", u:"https://guinnessworldrecords.com/world-records/546576-most-hot-dogs-eaten-at-a-nathans-hot-dog-eating-contest-male"},
+ {l:"Vending machines in Japan", v:3881700, d:"About 3.9 million", f:"That was at the end of 2025, and the number is falling. Roughly half of them sell drinks.", s:"Japan Vending System Manufacturers Association, via Ken Research", u:"https://www.kenresearch.com/japan-retail-vending-machine-market.md"},
+];
+
+// ---------- HELPERS ----------
+const $ = id => document.getElementById(id);
+const BIG = [[1e21,"sextillion"],[1e18,"quintillion"],[1e15,"quadrillion"],[1e12,"trillion"],[1e9,"billion"],[1e6,"million"]];
+function compact(n){
+  if(n >= 1e24){ const e=Math.floor(Math.log10(n)); return (n/Math.pow(10,e)).toFixed(1)+" × 10^"+e; }
+  for(const [b,w] of BIG){ if(n>=b) return (n/b).toFixed(n/b<10?1:0)+" "+w; }
+  return Math.round(n).toLocaleString("en-US");
+}
+const show = it => it.d || it.v.toLocaleString("en-US");
+function store(k,v){ try{ localStorage.setItem(k,v) }catch(e){} }
+function load(k){ try{ return localStorage.getItem(k) }catch(e){ return null } }
+
+// ---------- STATE ----------
+let known, chal, streak=0, best=+(load("hol_best")||0), recent=[], busy=false, lastCorrect=false;
+$("best").textContent = best;
+$("countNote").textContent = ITEMS.length + " fact-checked oddities and counting";
+
+function pickChallenger(){
+  const pool = ITEMS.filter(it => it!==known && it.v!==known.v && !recent.includes(it));
+  let candidates = pool;
+  // the longer your streak, the closer the matchups get
+  if(streak >= 4){
+    const span = streak >= 10 ? 0.8 : 1.4; // in orders of magnitude
+    const lk = Math.log10(known.v+1);
+    const close = pool.filter(it => Math.abs(Math.log10(it.v+1)-lk) <= span);
+    if(close.length >= 3) candidates = close;
+  }
+  return candidates[Math.floor(Math.random()*candidates.length)];
+}
+
+function renderKnown(){
+  $("knownLabel").textContent = known.l;
+  $("knownValue").textContent = show(known);
+}
+function renderChal(){
+  $("chalLabel").textContent = chal.l;
+  $("chalSub").innerHTML = "More or fewer than <b>"+show(known)+"</b>?";
+  $("chalSub").style.display = "";
+  $("chalValue").style.display = "none";
+  $("guessBtns").style.display = "";
+  const c=$("chalCard"); c.classList.remove("slide-in"); void c.offsetWidth; c.classList.add("slide-in");
+}
+
+function startGame(){
+  streak=0; recent=[]; $("streak").textContent=0;
+  known = ITEMS[Math.floor(Math.random()*ITEMS.length)];
+  recent.push(known);
+  chal = pickChallenger();
+  renderKnown(); renderChal();
+  $("reveal").classList.remove("show");
+  $("vs").className="vs"; $("vs").textContent="VS";
+  $("startScreen").classList.remove("show");
+  $("overScreen").classList.remove("show");
+  busy=false;
+}
+
+function animateValue(el, target, final, done){
+  const dur=900, t0=performance.now();
+  const useLog = target > 1e6;
+  const lo = useLog ? 0 : 0, hiLog = Math.log10(target+1);
+  function frame(t){
+    const p=Math.min(1,(t-t0)/dur), e=1-Math.pow(1-p,3);
+    const cur = useLog ? Math.pow(10, hiLog*e)-1 : target*e;
+    el.textContent = p<1 ? compact(cur) : final;
+    if(p<1) requestAnimationFrame(frame); else done && done();
+  }
+  requestAnimationFrame(frame);
+}
+
+function guess(dir){
+  if(busy) return; busy=true;
+  $("guessBtns").style.display="none";
+  $("chalSub").style.display="none";
+  const v=$("chalValue"); v.style.display="";
+  const correct = (dir==="more" && chal.v>=known.v) || (dir==="fewer" && chal.v<=known.v);
+  lastCorrect = correct;
+  animateValue(v, chal.v, show(chal), ()=>{
+    const vs=$("vs");
+    if(correct){
+      streak++; $("streak").textContent=streak;
+      if(streak>best){ best=streak; $("best").textContent=best; store("hol_best",best); }
+      vs.className="vs ok"; vs.textContent="✓";
+      $("verdict").className="verdict ok";
+      $("verdict").textContent = pickLine(true);
+      $("btnNext").textContent="Next →";
+    }else{
+      vs.className="vs bad"; vs.textContent="✗";
+      $("chalCard").classList.add("shake"); setTimeout(()=>$("chalCard").classList.remove("shake"),450);
+      $("verdict").className="verdict bad";
+      $("verdict").textContent = pickLine(false);
+      $("btnNext").textContent="See results";
+    }
+    $("fact").textContent = chal.f;
+    $("src").innerHTML = "Source: " + (chal.u ? '<a href="'+chal.u+'" target="_blank" rel="noopener">'+esc(chal.s)+'</a>' : esc(chal.s));
+    $("reveal").classList.add("show");
+    $("btnNext").focus({preventScroll:true});
+    $("reveal").scrollIntoView({behavior:"smooth",block:"nearest"});
+  });
+}
+function esc(s){ return s.replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])) }
+
+const WIN=["Nailed it!","Correct!","Big brain energy.","Yep, you knew that somehow.","Correct! Suspiciously good.","Look at you go."];
+const LOSE=["Nope!","Oof. Not even close?","The numbers betrayed you.","Wrong, but in a fun way.","Nature is weird, huh."];
+function pickLine(ok){ const a=ok?WIN:LOSE; return a[Math.floor(Math.random()*a.length)]; }
+
+function next(){
+  if(!lastCorrect){ gameOver(); return; }
+  known = chal;
+  recent.push(known); if(recent.length>20) recent.shift();
+  chal = pickChallenger();
+  renderKnown(); renderChal();
+  const k=$("knownCard"); k.classList.remove("slide-in"); void k.offsetWidth; k.classList.add("slide-in");
+  $("reveal").classList.remove("show");
+  $("vs").className="vs"; $("vs").textContent="VS";
+  window.scrollTo({top:0,behavior:"smooth"});
+  busy=false;
+}
+
+function rankFor(n){
+  if(n===0) return "Professional Guesser (Unlicensed)";
+  if(n<3) return "Trivia Tourist";
+  if(n<6) return "Pub Quiz Threat";
+  if(n<10) return "Walking Almanac";
+  if(n<15) return "Certified Fact Goblin";
+  return "Oracle of Useless Numbers";
+}
+function gameOver(){
+  $("finalScore").textContent = streak;
+  $("rankTitle").textContent = rankFor(streak);
+  $("overMsg").textContent = streak>=best && streak>0 ? "New personal best! 🎉" : "Your best is " + best + ". Run it back?";
+  $("overScreen").classList.add("show");
+  $("btnAgain").focus({preventScroll:true});
+}
+
+$("btnStart").onclick = startGame;
+$("btnAgain").onclick = startGame;
+$("btnMore").onclick = ()=>guess("more");
+$("btnFewer").onclick = ()=>guess("fewer");
+$("btnNext").onclick = next;
+$("btnCopy").onclick = async ()=>{
+  const txt = "I got a streak of "+streak+" on Higher or Lower: Absurd Edition ("+rankFor(streak)+"). Beat that.";
+  try{ await navigator.clipboard.writeText(txt); $("btnCopy").textContent="Copied!"; }
+  catch(e){ $("btnCopy").textContent="Couldn't copy"; }
+  setTimeout(()=>$("btnCopy").textContent="Copy score",1500);
+};
+document.addEventListener("keydown", e=>{
+  if($("startScreen").classList.contains("show") || $("overScreen").classList.contains("show")) return;
+  if(e.key==="ArrowUp") guess("more");
+  if(e.key==="ArrowDown") guess("fewer");
+});
+</script>
+</body>
+</html>
