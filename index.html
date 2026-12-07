@@ -445,7 +445,8 @@ function pickChallenger(){
     const mates = ITEMS.filter(it => it.g===known.g && ok(it));
     if(mates.length) return [rnd(mates), "twin"];
   }
-  const pool = BASE.filter(ok);
+  // the very first question is always a straightforward one
+  const pool = BASE.filter(it => ok(it) && !(streak===0 && it.t));
 
   // 2) Wild card: now and then, jump anywhere so it never settles into one size range
   if(streak >= 3 && Math.random() < 0.2) return [rnd(pool), "wild"];
@@ -492,7 +493,7 @@ function newChallenger(){ [chal, chalKind] = pickChallenger(); }
 
 function startGame(){
   streak=0; recent=[]; $("streak").textContent=0;
-  known = rnd(BASE);
+  known = rnd(BASE.filter(it => !it.t));
   recent.push(known);
   newChallenger();
   renderKnown(); renderChal();
