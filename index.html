@@ -103,6 +103,13 @@
   .rules i{font-style:normal}
   .small{font-size:13px;color:var(--muted)}
   .row{display:flex;gap:10px}
+  .badges{display:flex;flex-wrap:wrap;gap:6px}
+  .badges:empty{display:none}
+  .badge{font-size:13px;font-weight:800;padding:4px 10px;border-radius:999px;background:rgba(255,255,255,.1)}
+  .badge.trick{background:#ffd23f;color:#1d1330}
+  .badge.flip,.badge.twin{background:#8b5cf6;color:#fff}
+  .badge.wild{background:#2fd9a4;color:#1d1330}
+  .sharebox{display:none;width:100%;font:inherit;font-size:14px;border-radius:12px;padding:10px;border:1px solid rgba(255,255,255,.2);background:rgba(0,0,0,.25);color:#fff;resize:none}
 </style>
 </head>
 <body>
@@ -123,7 +130,7 @@
     </div>
     <div class="vs" id="vs">VS</div>
     <div class="card challenger" id="chalCard">
-      <div class="tag">Number of…</div>
+      <div class="tag" id="chalTag">Number of…</div>
       <div class="label" id="chalLabel"></div>
       <div class="sub" id="chalSub"></div>
       <div class="value" id="chalValue" style="display:none"></div>
@@ -136,6 +143,7 @@
 
   <div class="reveal" id="reveal">
     <div class="verdict" id="verdict"></div>
+    <div class="badges" id="badges"></div>
     <div class="fact" id="fact"></div>
     <div class="src" id="src"></div>
     <button class="btn primary" id="btnNext">Next →</button>
@@ -148,7 +156,9 @@
     <div class="rules">
       <div><i>🔢</i><span>You'll see a real, weirdly specific number.</span></div>
       <div><i>🤔</i><span>Guess if the next thing has <b>more</b> or <b>fewer</b>.</span></div>
-      <div><i>🔥</i><span>Keep the streak going. It gets sneakier the longer you last.</span></div>
+      <div><i>🔥</i><span>Keep the streak going. Matchups get closer the longer you last.</span></div>
+      <div><i>👀</i><span>Read carefully. Some cards are flipped or near-identical traps.</span></div>
+      <div><i>🃏</i><span>Watch for trick questions. Zero is a valid answer.</span></div>
     </div>
     <button class="btn primary" id="btnStart">Let's play</button>
     <div class="small" id="countNote"></div>
@@ -163,8 +173,9 @@
     <p id="overMsg"></p>
     <div class="row">
       <button class="btn primary" id="btnAgain">Play again</button>
-      <button class="btn ghost" id="btnCopy">Copy score</button>
+      <button class="btn ghost" id="btnShare">Share score</button>
     </div>
+    <textarea id="shareBox" class="sharebox" readonly rows="3"></textarea>
   </div>
 </div>
 
@@ -172,17 +183,17 @@
 // ---------- DATA ----------
 // v = the number, d = how to display it (optional), f = reveal fact, s = source, u = source link
 const ITEMS = [
- {l:"Bones in an adult human body", v:206, f:"Babies are born with closer to 300 bony bits, and many fuse together as they grow.", s:"Standard human anatomy"},
- {l:"Hearts in an octopus", v:3, f:"Two pump blood through the gills, one pumps it around the body. Its blood is blue, too.", s:"Standard marine biology"},
+ {g:"bones",l:"Bones in an adult human body", v:206, f:"Babies are born with closer to 300 bony bits, and many fuse together as they grow.", s:"Standard human anatomy"},
+ {g:"hearts",l:"Hearts in an octopus", v:3, f:"Two pump blood through the gills, one pumps it around the body. Its blood is blue, too.", s:"Standard marine biology"},
  {l:"Keys on a standard piano", v:88, f:"52 white keys and 36 black ones.", s:"Standard piano design"},
- {l:"Neck bones in a giraffe", v:7, f:"Exactly the same as you. Each giraffe vertebra can be over 25 cm long, though.", s:"Standard mammal anatomy"},
- {l:"Bones in a shark", v:0, f:"Zero! A shark's skeleton is made entirely of cartilage, the same bendy stuff as your nose.", s:"Standard marine biology"},
- {l:"People who have walked on the Moon", v:12, f:"All 12 walked on it between 1969 and 1972, during Apollo 11 to Apollo 17.", s:"NASA Apollo program record"},
+ {t:1,l:"Neck bones in a giraffe", v:7, f:"Exactly the same as you. Each giraffe vertebra can be over 25 cm long, though.", s:"Standard mammal anatomy"},
+ {t:1,l:"Bones in a shark", v:0, f:"Zero! A shark's skeleton is made entirely of cartilage, the same bendy stuff as your nose.", s:"Standard marine biology"},
+ {g:"moon",l:"People who have walked on the Moon", v:12, f:"All 12 walked on it between 1969 and 1972, during Apollo 11 to Apollo 17.", s:"NASA Apollo program record"},
  {l:"Member states of the United Nations", v:193, f:"South Sudan was the most recent to join, in 2011.", s:"United Nations"},
  {l:"Countries that border China", v:14, f:"China ties with Russia for the most neighboring countries.", s:"Standard world geography"},
  {l:"Time zones in Russia", v:11, f:"When it's breakfast in Kaliningrad, it's dinnertime in Kamchatka.", s:"Standard world geography"},
  {l:"Official time zones in China", v:1, f:"The whole country, about 5,000 km wide, runs on Beijing time.", s:"Standard world geography"},
- {l:"Squares (of every size) on a chessboard", v:204, f:"Not 64! Count every 1×1, 2×2, all the way up to the 8×8 board itself: 1+4+9+…+64 = 204.", s:"Math"},
+ {t:1,l:"Squares (of every size) on a chessboard", v:204, f:"Not 64! Count every 1×1, 2×2, all the way up to the 8×8 board itself: 1+4+9+…+64 = 204.", s:"Math"},
  {l:"Possible chess positions after each player's first move", v:400, f:"White has 20 opening moves, and Black has 20 replies. 20 × 20 = 400.", s:"Math"},
  {l:"Ways to make change for $1 (pennies to half-dollars)", v:292, f:"A classic puzzle. Add the $1 coin itself as an option and it becomes 293.", s:"Math"},
  {l:"Possible games of tic-tac-toe", v:255168, f:"That counts every distinct sequence of moves until someone wins or the board fills.", s:"Math"},
@@ -191,54 +202,146 @@ const ITEMS = [
  {l:"Valid completed Sudoku grids", v:6670903752021072936960, d:"6.7 sextillion", f:"Exactly 6,670,903,752,021,072,936,960, worked out by computer in 2005.", s:"Felgenhauer & Jarvis, 2005"},
  {l:"Dots on a double-six domino set", v:168, f:"28 tiles, and each number from 0 to 6 shows up 8 times.", s:"Math"},
  {l:"Dots on a pair of dice", v:42, f:"21 on each die, since 1+2+3+4+5+6 = 21.", s:"Math"},
- {l:"Earths that could fit inside the Sun", v:1300000, d:"1.3 million", f:"And the Sun is a fairly average-sized star.", s:"NASA"},
- {l:"Earths that could fit inside Jupiter", v:1300, f:"Jupiter is more than twice as massive as all the other planets combined.", s:"NASA"},
+ {g:"sun",l:"Earths that could fit inside the Sun", v:1300000, d:"1.3 million", f:"And the Sun is a fairly average-sized star.", s:"NASA"},
+ {g:"jupiter",l:"Earths that could fit inside Jupiter", v:1300, f:"Jupiter is more than twice as massive as all the other planets combined.", s:"NASA"},
  {l:"Seconds in a (non-leap) year", v:31536000, f:"365 × 24 × 60 × 60. A leap year adds another 86,400.", s:"Math"},
- {l:"Steps to the top of the Eiffel Tower", v:1665, f:"Visitors can only climb 674 of them, as far as the second floor. The rest is staff-only.", s:"Eiffel Tower press kit", u:"https://sete.toureiffel.paris/sites/default/files/2024-07/The%20Eiffel%20Tower%20Press%20Kit%20-%20July%202024.pdf"},
+ {g:"eiffel",l:"Steps to the top of the Eiffel Tower", v:1665, f:"Visitors can only climb 674 of them, as far as the second floor. The rest is staff-only.", s:"Eiffel Tower press kit", u:"https://sete.toureiffel.paris/sites/default/files/2024-07/The%20Eiffel%20Tower%20Press%20Kit%20-%20July%202024.pdf"},
  {l:"Light bulbs that make the Eiffel Tower sparkle", v:20000, f:"The sparkle runs for five minutes at the start of every hour after dark.", s:"Eiffel Tower press kit", u:"https://sete.toureiffel.paris/sites/default/files/2024-07/The%20Eiffel%20Tower%20Press%20Kit%20-%20July%202024.pdf"},
  {l:"Rivets in the Eiffel Tower", v:2500000, d:"2.5 million", f:"They hold together around 18,000 separate iron parts.", s:"Eiffel Tower press kit", u:"https://sete.toureiffel.paris/sites/default/files/2024-07/The%20Eiffel%20Tower%20Press%20Kit%20-%20July%202024.pdf"},
  {l:"Islands in Sweden", v:267570, f:"The most of any country. Fewer than 1,000 of them have people living on them year-round.", s:"Statistics Sweden (2013 count)", u:"https://scb.se/en/finding-statistics/statistics-by-subject-area/housing-construction-and-building/land-use/land-use-in-proximity-to-shoreline/pong/statistical-news/coast-shores-and-islands-in-sweden-2013"},
  {l:"Islands in Norway", v:239057, f:"That counts islands bigger than 10 square meters. Add the tiny skerries and it's over 320,000.", s:"Norwegian Mapping Authority, via Wikipedia", u:"https://en.wikipedia.org/wiki/List_of_countries_by_number_of_islands"},
  {l:"Islands in the Philippines", v:7641, f:"Thousands of them are so small they've never been named.", s:"Wikipedia list of countries by islands", u:"https://en.wikipedia.org/wiki/List_of_countries_by_number_of_islands"},
  {l:"Lakes in Finland", v:187888, f:"Nicknamed the 'land of a thousand lakes', which undersells it by about 186,888.", s:"This is Finland (official)", u:"https://finland.fi/?p=16769"},
- {l:"Saunas in Finland", v:3000000, d:"About 3 million", f:"In a country of about 5.6 million people. There are more saunas than cars.", s:"Guinness World Records", u:"https://www.guinnessworldrecords.com/world-records/111853-most-saunas-per-capita"},
+ {g:"sauna",l:"Saunas in Finland", v:3000000, d:"About 3 million", f:"In a country of about 5.6 million people. There are more saunas than cars.", s:"Guinness World Records", u:"https://www.guinnessworldrecords.com/world-records/111853-most-saunas-per-capita"},
  {l:"Sailors in the navy of landlocked Bolivia", v:5000, d:"About 5,000", f:"Bolivia lost its coastline in 1884 but kept a navy. It patrols Lake Titicaca and the rivers.", s:"Wikipedia: Bolivian Navy", u:"https://en.wikipedia.org/wiki/Bolivian_Navy"},
- {l:"Ancient pyramids in Sudan", v:230, f:"Sudan has the most ancient pyramids of any country, about twice as many as Egypt.", s:"Guinness World Records (2025)", u:"https://www.guinnessworldrecords.com/world-records/779653-most-ancient-pyramids-country"},
- {l:"Ancient pyramids in Egypt", v:118, d:"About 118", f:"Scholars argue over the exact count, but it's well behind Sudan.", s:"Live Science", u:"https://livescience.com/archaeology/ancient-egyptians/how-many-ancient-egyptian-pyramids-are-there"},
+ {g:"pyramids",t:1,l:"Ancient pyramids in Sudan", v:230, f:"Sudan has the most ancient pyramids of any country, about twice as many as Egypt.", s:"Guinness World Records (2025)", u:"https://www.guinnessworldrecords.com/world-records/779653-most-ancient-pyramids-country"},
+ {g:"pyramids",l:"Ancient pyramids in Egypt", v:118, d:"About 118", f:"Scholars argue over the exact count, but it's well behind Sudan.", s:"Live Science", u:"https://livescience.com/archaeology/ancient-egyptians/how-many-ancient-egyptian-pyramids-are-there"},
  {l:"Steps on the world's longest staircase", v:11674, f:"It runs beside a Swiss mountain railway up the Niesen. It's open to the public only for one race a year.", s:"Guinness World Records", u:"https://www.guinnessworldrecords.com/world-records/68979-longest-stairway"},
  {l:"Legs on the world's leggiest millipede", v:1306, f:"Discovered in 2021, 60 m underground in Australia. It was the first millipede to actually have 1,000+ legs.", s:"Marek et al., Scientific Reports (2021)", u:"https://www.npr.org/2021/12/17/1065101622/millipede-1300-legs-australia"},
- {l:"Ants on Earth for every human", v:2500000, d:"2.5 million", f:"About 20 quadrillion ants in total. Together they outweigh all wild birds and mammals.", s:"PNAS study (2022), via NPR", u:"https://www.npr.org/2022/09/21/1124216118/ants-number-study-quadrillion"},
+ {g:"ants",l:"Ants on Earth for every human", v:2500000, d:"2.5 million", f:"About 20 quadrillion ants in total. Together they outweigh all wild birds and mammals.", s:"PNAS study (2022), via NPR", u:"https://www.npr.org/2022/09/21/1124216118/ants-number-study-quadrillion"},
  {l:"Known species (and subspecies) of ant", v:15700, d:"About 15,700", f:"Ants live on every continent except Antarctica.", s:"NPR", u:"https://www.wgbh.org/news/national/2022-09-21/the-number-of-ants-on-earth-has-a-mass-greater-than-all-birds-and-mammals-combined"},
  {l:"Pipes in the world's largest pipe organ", v:33112, f:"It's in Boardwalk Hall in Atlantic City and can be loud enough to hurt your ears.", s:"Wikipedia: Boardwalk Hall Auditorium Organ", u:"https://en.wikipedia.org/wiki/Boardwalk_Hall_Auditorium_Organ"},
- {l:"Windows on the Empire State Building", v:6514, f:"The building also has its own ZIP code: 10118.", s:"Empire State Building", u:"https://esbnyc.com/about/facts-figures"},
+ {g:"esb",l:"Windows on the Empire State Building", v:6514, f:"The building also has its own ZIP code: 10118.", s:"Empire State Building", u:"https://esbnyc.com/about/facts-figures"},
  {l:"Stairs to the 102nd floor of the Empire State Building", v:1860, f:"There's an annual race up them. The fastest runners finish in about 10 minutes.", s:"Empire State Building", u:"https://esbnyc.com/about/facts-figures"},
- {l:"Bricks in the Empire State Building", v:10000000, d:"10 million", f:"It was built in just 1 year and 45 days.", s:"Empire State Building", u:"https://esbnyc.com/about/facts-figures"},
+ {g:"esb",l:"Bricks in the Empire State Building", v:10000000, d:"10 million", f:"It was built in just 1 year and 45 days.", s:"Empire State Building", u:"https://esbnyc.com/about/facts-figures"},
  {l:"Rooms in Buckingham Palace", v:775, f:"That includes 188 bedrooms just for staff.", s:"The Royal Family (official)", u:"https://www.royal.uk/royal-residences-buckingham-palace"},
- {l:"Bathrooms in Buckingham Palace", v:78, f:"For 775 rooms. That's one bathroom for every 10 rooms or so.", s:"The Royal Family (official)", u:"https://www.royal.uk/royal-residences-buckingham-palace"},
+ {g:"baths",l:"Bathrooms in Buckingham Palace", v:78, f:"For 775 rooms. That's one bathroom for every 10 rooms or so.", s:"The Royal Family (official)", u:"https://www.royal.uk/royal-residences-buckingham-palace"},
  {l:"Doors in Buckingham Palace", v:1514, f:"There are also 760 windows, cleaned about every six weeks.", s:"Yahoo News UK", u:"https://uk.news.yahoo.com/five-fabulous-things-didn-apos-170032836.html"},
  {l:"Rooms in the White House", v:132, f:"Spread across six levels of the Residence.", s:"White House archives", u:"https://georgewbush-whitehouse.archives.gov/history/facts.html"},
- {l:"Bathrooms in the White House", v:35, f:"Fewer than half as many as Buckingham Palace.", s:"White House archives", u:"https://georgewbush-whitehouse.archives.gov/history/facts.html"},
+ {g:"baths",l:"Bathrooms in the White House", v:35, f:"Fewer than half as many as Buckingham Palace.", s:"White House archives", u:"https://georgewbush-whitehouse.archives.gov/history/facts.html"},
  {l:"Doors in the White House", v:412, f:"There are also 147 windows and 3 elevators.", s:"White House archives", u:"https://georgewbush-whitehouse.archives.gov/history/facts.html"},
  {l:"Fireplaces in the White House", v:28, f:"Plus a one-lane bowling alley in the basement.", s:"White House archives", u:"https://georgewbush-whitehouse.archives.gov/history/facts.html"},
- {l:"Feathers on a tundra swan", v:25216, f:"Someone actually counted them. At least 80% are on its long neck.", s:"BirdNote", u:"https://www.birdnote.org/node/15491"},
- {l:"Feathers on an emperor penguin", v:80000, d:"About 80,000", f:"Lots of tiny, tightly packed feathers make a waterproof coat.", s:"BirdNote", u:"https://www.birdnote.org/node/15491"},
- {l:"Feathers on a bald eagle", v:7000, d:"About 7,000", f:"Way fewer than a swan, despite the bald eagle's big reputation.", s:"Bird Watcher's General Store", u:"https://www.birdwatchersgeneralstore.com/the-bird-with-the-most-feathers/"},
- {l:"Ridges on the edge of a US quarter", v:119, f:"Ridges were added so people could tell if someone had shaved metal off a silver coin.", s:"US Mint specs, via Wikipedia", u:"https://en.wikipedia.org/wiki/Quarter_(United_States_coin)"},
- {l:"Ridges on the edge of a US dime", v:118, f:"Just one fewer than a quarter. Sneaky.", s:"US Mint specs, via Wikipedia", u:"https://en.wikipedia.org/wiki/Dime_(United_States_coin)"},
- {l:"Ridges on the edge of a US half dollar", v:150, f:"The half dollar is mostly a collector's coin now.", s:"US Mint specs", u:"https://learn.apmex.com/answers/how-many-ridges-are-on-u-s-coins/"},
+ {g:"feathers",l:"Feathers on a tundra swan", v:25216, f:"Someone actually counted them. At least 80% are on its long neck.", s:"BirdNote", u:"https://www.birdnote.org/node/15491"},
+ {g:"feathers",l:"Feathers on an emperor penguin", v:80000, d:"About 80,000", f:"Lots of tiny, tightly packed feathers make a waterproof coat.", s:"BirdNote", u:"https://www.birdnote.org/node/15491"},
+ {g:"feathers",t:1,l:"Feathers on a bald eagle", v:7000, d:"About 7,000", f:"Way fewer than a swan, despite the bald eagle's big reputation.", s:"Bird Watcher's General Store", u:"https://www.birdwatchersgeneralstore.com/the-bird-with-the-most-feathers/"},
+ {g:"coins",l:"Ridges on the edge of a US quarter", v:119, f:"Ridges were added so people could tell if someone had shaved metal off a silver coin.", s:"US Mint specs, via Wikipedia", u:"https://en.wikipedia.org/wiki/Quarter_(United_States_coin)"},
+ {g:"coins",t:1,l:"Ridges on the edge of a US dime", v:118, f:"Just one fewer than a quarter. Sneaky.", s:"US Mint specs, via Wikipedia", u:"https://en.wikipedia.org/wiki/Dime_(United_States_coin)"},
+ {g:"coins",l:"Ridges on the edge of a US half dollar", v:150, f:"The half dollar is mostly a collector's coin now.", s:"US Mint specs", u:"https://learn.apmex.com/answers/how-many-ridges-are-on-u-s-coins/"},
  {l:"Languages spoken in Papua New Guinea", v:840, f:"That's the most of any country, in a population of about 9 million.", s:"Ethnologue", u:"https://www.ethnologue.com/country/PG"},
  {l:"Eyes on a scallop", v:200, d:"Up to 200", f:"Each tiny eye uses a mirror, not a lens, to focus light, like a telescope.", s:"Smithsonian Magazine", u:"https://www.smithsonianmag.com/science-nature/what-scallops-many-eyes-can-teach-us-about-evolution-vision-180972099/"},
- {l:"Muscles in each of a cat's ears", v:32, f:"That's why cats can swivel each ear about 180 degrees on its own.", s:"PetMD", u:"https://www.petmd.com/cat/general-health/cat-ear-facts"},
- {l:"Muscles in a human's outer ear", v:6, f:"Which is why only some people can wiggle their ears.", s:"PetMD", u:"https://www.petmd.com/cat/general-health/cat-ear-facts"},
+ {g:"ears",l:"Muscles in each of a cat's ears", v:32, f:"That's why cats can swivel each ear about 180 degrees on its own.", s:"PetMD", u:"https://www.petmd.com/cat/general-health/cat-ear-facts"},
+ {g:"ears",l:"Muscles in a human's outer ear", v:6, f:"Which is why only some people can wiggle their ears.", s:"PetMD", u:"https://www.petmd.com/cat/general-health/cat-ear-facts"},
  {l:"Letters in the Khmer (Cambodian) alphabet", v:74, f:"Guinness World Records lists it as the longest alphabet.", s:"WorldAtlas", u:"https://www.worldatlas.com/articles/which-language-has-the-largest-alphabet.html"},
  {l:"Letters in the Hawaiian alphabet", v:13, f:"5 vowels and 8 consonants, including the ʻokina, a glottal stop.", s:"Standard Hawaiian orthography"},
  {l:"Letters in the world's longest place name", v:85, f:"It's a hill in New Zealand: Taumatawhakatangihanga­koauauotamatea­turipukakapikimaunga­horonukupokaiwhen­uakitanatahu.", s:"NZ Herald", u:"https://nzherald.co.nz/hawkes-bay-today/news/te-wiki-o-te-reo-maori-mana-whenua-want-understanding-of-worlds-longest-place-name-to-grow/C2AAOK4EZMNRXJGRYI35K5W35A"},
- {l:"Different words in Green Eggs and Ham", v:50, f:"Dr. Seuss's editor bet him $50 that he couldn't write a book with only 50 different words.", s:"Wikipedia: Green Eggs and Ham", u:"https://en.wikipedia.org/wiki/Green_Eggs_and_Ham"},
- {l:"Different words in The Cat in the Hat", v:236, f:"Its success is what led to the 50-word bet for Green Eggs and Ham.", s:"Wikipedia: Green Eggs and Ham", u:"https://en.wikipedia.org/wiki/Green_Eggs_and_Ham"},
- {l:"Competitive Oscars won by Walt Disney", v:22, f:"That's the most of any person. He also got 4 honorary ones, for 26 in total.", s:"CBS News", u:"https://www.cbsnews.com/amp/boston/news/who-has-the-most-oscars"},
- {l:"Oscar nominations for Walt Disney", v:59, f:"Also the record for any individual.", s:"CBS News / USA Today", u:"https://www.aol.com/most-oscars-records-know-academy-140008635.html"},
+ {g:"seuss",l:"Different words in Green Eggs and Ham", v:50, f:"Dr. Seuss's editor bet him $50 that he couldn't write a book with only 50 different words.", s:"Wikipedia: Green Eggs and Ham", u:"https://en.wikipedia.org/wiki/Green_Eggs_and_Ham"},
+ {g:"seuss",l:"Different words in The Cat in the Hat", v:236, f:"Its success is what led to the 50-word bet for Green Eggs and Ham.", s:"Wikipedia: Green Eggs and Ham", u:"https://en.wikipedia.org/wiki/Green_Eggs_and_Ham"},
+ {g:"disney",l:"Competitive Oscars won by Walt Disney", v:22, f:"That's the most of any person. He also got 4 honorary ones, for 26 in total.", s:"CBS News", u:"https://www.cbsnews.com/amp/boston/news/who-has-the-most-oscars"},
+ {g:"disney",l:"Oscar nominations for Walt Disney", v:59, f:"Also the record for any individual.", s:"CBS News / USA Today", u:"https://www.aol.com/most-oscars-records-know-academy-140008635.html"},
  {l:"Hot dogs in the Nathan's eating contest record", v:76, f:"Joey Chestnut ate 76 hot dogs, buns included, in 10 minutes in 2021.", s:"Guinness World Records", u:"https://guinnessworldrecords.com/world-records/546576-most-hot-dogs-eaten-at-a-nathans-hot-dog-eating-contest-male"},
  {l:"Vending machines in Japan", v:3881700, d:"About 3.9 million", f:"That was at the end of 2025, and the number is falling. Roughly half of them sell drinks.", s:"Japan Vending System Manufacturers Association, via Ken Research", u:"https://www.kenresearch.com/japan-retail-vending-machine-market.md"},
+// ---- flipped versions (same idea, turned around: read carefully!) ----
+ {g:"jupiter", flip:1, l:"Jupiters that could fit inside Earth", v:1/1300, d:"0.0008", f:"Read carefully! It's the other way around: about 1,300 Earths fit inside Jupiter, so Earth could hold only about 1/1,300 of a Jupiter.", s:"NASA"},
+ {g:"sun", flip:1, l:"Suns that could fit inside Earth", v:1/1300000, d:"0.0000008", f:"Flipped! 1.3 million Earths fit inside the Sun, not the other way around.", s:"NASA"},
+ {g:"ants", flip:1, l:"Humans on Earth for every ant", v:1/2500000, d:"0.0000004", f:"Flipped! There are about 2.5 million ants per person, so each ant gets a tiny sliver of a human.", s:"PNAS study (2022), via NPR", u:"https://www.npr.org/2022/09/21/1124216118/ants-number-study-quadrillion"},
+ {g:"sauna", flip:1, l:"Finns for every sauna in Finland", v:1.87, d:"About 2", f:"About 5.6 million people share roughly 3 million saunas.", s:"Guinness World Records", u:"https://www.guinnessworldrecords.com/world-records/111853-most-saunas-per-capita"},
+ {g:"trees", flip:1, l:"People on Earth for every tree", v:1/422, d:"0.002", f:"Read carefully! It's 422 trees per person, so only about 1/422 of a person per tree.", s:"Nature (2015)", u:"https://www.nature.com/articles/525170a"},
+
+ // ---- trick questions & animal oddities ----
+ {t:1, l:"Brains in a starfish", v:0, f:"None. A starfish runs on a ring of nerves around its mouth, with no central brain.", s:"Standard marine biology"},
+ {t:1, l:"Eyes on a box jellyfish", v:24, f:"24 eyes of four different types, and still no brain. Four of them always point up at the sky.", s:"Scientific American", u:"https://www.scientificamerican.com/podcast/episode/box-jellyfish-eyes-aim-at-the-trees-11-04-29/"},
+ {t:1, g:"hearts", l:"Hearts in a hagfish", v:4, f:"One main heart plus three helper hearts, and they can keep beating for hours without oxygen.", s:"UC Museum of Paleontology", u:"https://ucmp.berkeley.edu/vertebrates/basalfish/myxini.html"},
+ {g:"hearts", l:"Hearts in an earthworm", v:5, f:"Technically five pairs of 'aortic arches' that squeeze blood around its body.", s:"Standard zoology"},
+ {t:1, g:"bones", l:"Bones in a cat", v:230, d:"About 230", f:"More than you! Most of the extras are in its spine and tail.", s:"Catster (vet-reviewed)", u:"https://www.catster.com/cat-health-care/how-many-bones-do-cats-have/"},
+ {t:1, g:"bones", l:"Bones in a horse", v:205, f:"One fewer than a human, despite being about ten times heavier.", s:"Wikipedia: Skeletal system of the horse", u:"https://en.wikipedia.org/wiki/Skeletal_system_of_the_horse"},
+ {g:"bones", l:"Bones in a dog", v:319, d:"About 319", f:"It depends on the tail. Longer tails mean more bones.", s:"I'm a Scientist (Australia)", u:"https://organsa12.imascientist.org.au/?p=186"},
+ {l:"Bones in each human hand", v:27, f:"Your hands and feet together hold more than half of all your bones.", s:"Standard human anatomy"},
+ {l:"Bones in each human ear", v:3, f:"The hammer, anvil and stirrup. The stirrup is the smallest bone in your body.", s:"Standard human anatomy"},
+ {t:1, g:"chromo", l:"Chromosomes in a potato", v:48, f:"Two more than you! Chromosome count has nothing to do with how complex a living thing is.", s:"The Tech Interactive", u:"https://www.thetech.org/ask-a-geneticist/chromosome-number-not-correlated-complexity"},
+ {g:"chromo", l:"Chromosomes in a human", v:46, f:"23 pairs: one set from each parent.", s:"Standard biology"},
+ {g:"chromo", l:"Chromosomes in a dog", v:78, f:"Chickens have 78 too.", s:"Bionity chromosome list", u:"https://www.bionity.com/en/encyclopedia/List_of_number_of_chromosomes_of_various_organisms/"},
+ {t:1, l:"Wings on a flea", v:0, f:"None. Fleas get around by jumping enormous distances for their size.", s:"Standard entomology"},
+ {t:1, l:"Eyes on a honeybee", v:5, f:"Two big compound eyes, plus three small ones on top of its head.", s:"Standard entomology"},
+ {t:1, l:"Teeth in a narwhal", v:2, f:"That famous tusk is a tooth growing out through its lip. Narwhals usually have just two teeth.", s:"Standard marine biology"},
+ {t:1, l:"Legs on a house centipede", v:30, f:"Despite the name, no centipede has exactly 100 legs. They always have an odd number of leg pairs.", s:"Standard zoology"},
+ {l:"Eggs an ocean sunfish can carry at once", v:300000000, d:"300 million", f:"The most of any known vertebrate. Each egg is only about 1 mm across.", s:"Guinness World Records", u:"https://www.guinnessworldrecords.com/world-records/69443-most-fertile-fish"},
+ {g:"cells", l:"Human cells in your body", v:30e12, d:"About 30 trillion", f:"Most of them are red blood cells.", s:"Sender et al., PLOS Biology (2016)", u:"https://pmc.ncbi.nlm.nih.gov/articles/4991899"},
+ {t:1, g:"cells", l:"Bacteria living in your body", v:38e12, d:"About 38 trillion", f:"Roughly one-to-one with your own cells, not ten-to-one as the old myth says.", s:"Sender et al., PLOS Biology (2016)", u:"https://pmc.ncbi.nlm.nih.gov/articles/4991899"},
+ {g:"trees", l:"Trees on Earth for every person", v:422, f:"About 3 trillion trees in total, though that's nearly half as many as when farming began.", s:"Nature (2015)", u:"https://www.nature.com/articles/525170a"},
+
+ // ---- space ----
+ {t:1, g:"venus", l:"Earth days in one day on Venus", v:243, f:"A day on Venus is longer than its whole year!", s:"NASA"},
+ {t:1, g:"venus", l:"Earth days in one year on Venus", v:225, f:"Venus goes around the Sun faster than it spins on its own axis.", s:"NASA"},
+ {l:"Earth days in one year on Mercury", v:88, f:"The fastest planet around the Sun.", s:"NASA"},
+ {l:"Earth years for Neptune to orbit the Sun once", v:165, f:"Neptune has finished just one lap since it was discovered in 1846.", s:"NASA"},
+ {l:"Hours in one day on Jupiter", v:10, d:"About 10", f:"The biggest planet also spins the fastest.", s:"NASA"},
+ {t:1, l:"Moons of Venus", v:0, f:"Zero. Mercury doesn't have any either.", s:"NASA"},
+ {l:"Planets in our solar system", v:8, f:"Pluto was reclassified as a dwarf planet in 2006.", s:"International Astronomical Union"},
+ {l:"Minutes for sunlight to reach Earth", v:8.3, d:"About 8", f:"So you always see the Sun as it was about 8 minutes ago.", s:"NASA"},
+ {l:"Seconds for moonlight to reach Earth", v:1.3, d:"About 1.3", f:"The Moon is about 384,000 km away.", s:"NASA"},
+ {l:"Elements on the periodic table", v:118, f:"The last four were officially named in 2016.", s:"IUPAC"},
+
+ // ---- history & culture ----
+ {t:1, g:"wars", l:"Years the Hundred Years' War lasted", v:116, f:"From 1337 to 1453. Nobody was counting carefully.", s:"Britannica"},
+ {g:"wars", l:"Years the Thirty Years' War lasted", v:30, f:"From 1618 to 1648. This one lives up to its name.", s:"Britannica"},
+ {g:"wars", l:"Minutes the shortest war in history lasted", v:38, d:"About 38", f:"The Anglo-Zanzibar War of 1896 lasted somewhere between 38 and 45 minutes.", s:"History Today", u:"https://www.historytoday.com/archive/months-past/anglo-zanzibar-war"},
+ {l:"Years the Great Pyramid was the world's tallest structure", v:3800, d:"About 3,800", f:"Until a cathedral spire in Lincoln, England, beat it in 1311.", s:"History.com", u:"https://www.history.com/articles/tallest-buildings-in-the-world"},
+ {t:1, l:"Wonders of the Ancient World still standing", v:1, f:"Only the Great Pyramid of Giza is left.", s:"Time", u:"https://content.time.com/time/specials/packages/article/0,28804,2086522_2086523_2086588,00.html"},
+ {l:"Wives of Henry VIII", v:6, f:"Divorced, beheaded, died, divorced, beheaded, survived.", s:"Standard history"},
+ {t:1, g:"moon", l:"Moonwalkers who weren't American", v:0, f:"Zero. All 12 people who walked on the Moon were NASA astronauts.", s:"NASA"},
+ {l:"Billboard Hot 100 No. 1 hits by the Beatles", v:20, f:"Still the record, all earned between 1964 and 1970.", s:"Guinness World Records", u:"https://www.guinnessworldrecords.com/world-records/70015-most-no-1-singles-on-us-chart"},
+ {t:1, l:"Record for folding one sheet of paper in half", v:12, f:"A high-schooler did it in 2002 with 1.2 km of paper. The 'seven folds max' rule is a myth.", s:"Guinness World Records", u:"https://www.guinnessworldrecords.com/world-records/494571-most-times-to-fold-a-piece-of-paper"},
+ {l:"Amendments to the US Constitution", v:27, f:"The first 10 are the Bill of Rights.", s:"National Archives"},
+ {l:"Stripes on the US flag", v:13, f:"One for each of the original colonies.", s:"Standard US history"},
+ {t:1, g:"eu", l:"Stars on the European Union flag", v:12, f:"Twelve stands for unity and completeness. It has nothing to do with the number of members.", s:"European Union"},
+ {g:"eu", l:"Member countries of the European Union", v:27, f:"Down from 28 after the UK left in 2020.", s:"European Union"},
+ {l:"Points on the maple leaf on Canada's flag", v:11, f:"The design was adopted in 1965.", s:"Government of Canada"},
+ {t:1, l:"Countries with square flags", v:2, f:"Switzerland and Vatican City.", s:"Standard flag facts"},
+ {l:"Countries with no airport", v:5, f:"Andorra, Liechtenstein, Monaco, San Marino and Vatican City.", s:"WorldAtlas", u:"https://www.worldatlas.com/articles/countries-who-do-not-have-an-airport.html"},
+ {l:"Countries the Danube flows through", v:10, f:"More than any other river in the world.", s:"Britannica", u:"https://www.britannica.com/place/Danube-River"},
+ {l:"Countries with 'Guinea' in their name", v:4, f:"Guinea, Guinea-Bissau, Equatorial Guinea and Papua New Guinea.", s:"Standard geography"},
+ {t:1, l:"US states that border Maine", v:1, f:"Just New Hampshire. Maine is the only state that borders only one other.", s:"Standard geography"},
+ {l:"Official languages of the United Nations", v:6, f:"Arabic, Chinese, English, French, Russian and Spanish.", s:"United Nations"},
+
+ // ---- places ----
+ {l:"Rooms in the Palace of Versailles", v:2300, f:"Spread over more than 63,000 square meters.", s:"France.fr (official tourism site)", u:"https://www.france.fr/en/article/5-keys-to-understanding-the-palace-of-versailles/"},
+ {l:"Mirrors in Versailles' Hall of Mirrors", v:357, f:"France made them to prove it could rival Venice at mirror-making.", s:"Château de Versailles", u:"https://en.chateauversailles.fr/discover/estate/palace/hall-mirrors"},
+ {l:"Steps to the CN Tower's main deck", v:1776, f:"Thousands of people race up them for charity every year.", s:"Atlas Obscura", u:"https://atlasobscura.com/places/cn-tower"},
+ {g:"burj", l:"Stairs to level 160 of the Burj Khalifa", v:2909, f:"The last few floors above that are reached by ladder.", s:"Emaar fact sheet, via Yahoo News", u:"https://ca.news.yahoo.com/tall-burj-khalifa-know-skyscraper-130005640.html"},
+ {g:"burj", l:"Floors in the Burj Khalifa", v:163, f:"The most of any building in the world.", s:"Guinness World Records", u:"https://www.guinnessworldrecords.com/records/hall-of-fame/burj-khalifa-tallest-building-in-the-world"},
+ {l:"Stations on the London Underground", v:272, f:"The first line opened in 1863, making it the world's oldest underground railway.", s:"Wikipedia / TfL", u:"https://en.wikipedia.org/wiki/List_of_London_Underground_stations"},
+ {g:"venice", l:"Islands that make up Venice", v:118, f:"All linked together by bridges.", s:"WorldAtlas", u:"https://www.worldatlas.com/articles/how-many-islands-does-venice-have.html"},
+ {g:"venice", l:"Bridges in Venice", v:400, d:"About 400", f:"Nobody quite agrees on the exact count, and some of them are private.", s:"WorldAtlas", u:"https://www.worldatlas.com/articles/how-many-islands-does-venice-have.html"},
+ {l:"Steps on Rome's Spanish Steps", v:135, f:"Built in 1723 to 1725, and paid for mostly by the French.", s:"Frommer's", u:"https://www.frommers.com/destinations/rome/attractions/on-or-around-piazza-di-spagna"},
+ {t:1, g:"eiffel", l:"Eiffel Tower steps open to visitors", v:674, f:"Only up to the second floor. The full 1,665 steps are staff-only.", s:"Eiffel Tower press kit", u:"https://sete.toureiffel.paris/sites/default/files/2024-07/The%20Eiffel%20Tower%20Press%20Kit%20-%20July%202024.pdf"},
+
+ // ---- numbers & time ----
+ {t:1, l:"People needed for a 50% chance two share a birthday", v:23, f:"The famous birthday paradox. With 70 people, it's over 99%.", s:"Math"},
+ {l:"Possible 6-from-49 lottery combinations", v:13983816, f:"So your jackpot odds are about 1 in 14 million.", s:"Math"},
+ {l:"Possible 4-digit PIN codes", v:10000, f:"0000 through 9999.", s:"Math"},
+ {l:"Handshakes if 30 people all shake hands once", v:435, f:"30 × 29 ÷ 2 = 435.", s:"Math"},
+ {t:1, g:"secs", l:"Days in a million seconds", v:11.57, d:"About 11.6", f:"Less than two weeks...", s:"Math"},
+ {t:1, g:"secs", l:"Years in a billion seconds", v:31.7, d:"About 31.7", f:"...but a billion seconds is more than 31 years. Millions and billions are wildly different.", s:"Math"},
+ {l:"Rice grains on the 64th square (doubling each square)", v:9223372036854775808, d:"9.2 quintillion", f:"Start with 1 grain and double on every square. The last square alone holds centuries' worth of the world's rice harvest.", s:"Math"},
+ {l:"Zeros in a googol", v:100, f:"The name Google started as a misspelling of it.", s:"Math"},
+ {l:"Prime numbers below 100", v:25, f:"2, 3, 5, 7, 11, 13… all the way to 97.", s:"Math"},
+ {l:"Lines in a sonnet", v:14, f:"Shakespeare published 154 of them.", s:"Standard literature"},
+ {l:"Syllables in a haiku", v:17, f:"5, then 7, then 5.", s:"Standard literature"},
+ {l:"Strings on a concert harp", v:47, f:"Plus 7 foot pedals to change the key.", s:"Standard music"},
+ {l:"Stickers on a Rubik's Cube", v:54, f:"9 on each of its 6 faces.", s:"Math"},
+ {l:"Holes on a standard golf course", v:18, f:"St Andrews cut its course from 22 holes to 18 in 1764, and everyone copied it.", s:"Standard golf history"},
+ {l:"Sides on a UK 50p coin", v:7, f:"The curved sides keep its width the same all the way round, so it works in coin machines.", s:"Royal Mint"},
+ {l:"Minutes in a week", v:10080, f:"7 × 24 × 60.", s:"Math"},
 ];
 
 // ---------- HELPERS ----------
@@ -254,21 +357,43 @@ function store(k,v){ try{ localStorage.setItem(k,v) }catch(e){} }
 function load(k){ try{ return localStorage.getItem(k) }catch(e){ return null } }
 
 // ---------- STATE ----------
-let known, chal, streak=0, best=+(load("hol_best")||0), recent=[], busy=false, lastCorrect=false;
+const GAME_URL = "https://avgunaa.github.io/higher-or-lower-trivia/";
+const BASE = ITEMS.filter(it => !it.flip);   // flipped versions only show up as a "read carefully" follow-up
+let known, chal, chalKind="normal", streak=0, best=+(load("hol_best")||0), recent=[], busy=false, lastCorrect=false;
 $("best").textContent = best;
-$("countNote").textContent = ITEMS.length + " fact-checked oddities and counting";
+$("countNote").textContent = ITEMS.length + " fact-checked oddities, trick questions and traps";
+
+const rnd = a => a[Math.floor(Math.random()*a.length)];
+const mag = v => v<=0 ? -3 : Math.log10(v);       // size on a log scale (zero counts as tiny)
+
+// How close (in orders of magnitude) matchups should be at a given streak
+function spanFor(n){
+  if(n < 3)  return Infinity;
+  if(n < 7)  return 1.5;
+  if(n < 13) return 1.0;
+  if(n < 21) return 0.6;
+  return 0.35;
+}
 
 function pickChallenger(){
-  const pool = ITEMS.filter(it => it!==known && it.v!==known.v && !recent.includes(it));
-  let candidates = pool;
-  // the longer your streak, the closer the matchups get
-  if(streak >= 4){
-    const span = streak >= 10 ? 0.8 : 1.4; // in orders of magnitude
-    const lk = Math.log10(known.v+1);
-    const close = pool.filter(it => Math.abs(Math.log10(it.v+1)-lk) <= span);
-    if(close.length >= 3) candidates = close;
+  const ok = it => it!==known && it.v!==known.v && !recent.includes(it);
+
+  // 1) "Read carefully" trap: a flipped or look-alike version of the card you just saw
+  if(streak >= 2 && known.g && Math.random() < 0.3){
+    const mates = ITEMS.filter(it => it.g===known.g && ok(it));
+    if(mates.length) return [rnd(mates), "twin"];
   }
-  return candidates[Math.floor(Math.random()*candidates.length)];
+  const pool = BASE.filter(ok);
+
+  // 2) Wild card: now and then, jump anywhere so it never settles into one size range
+  if(streak >= 3 && Math.random() < 0.2) return [rnd(pool), "wild"];
+
+  // 3) Normal: closer and closer matchups as the streak grows
+  const span = spanFor(streak), lk = mag(known.v);
+  let close = pool.filter(it => Math.abs(mag(it.v)-lk) <= span);
+  if(close.length < 3) close = pool.filter(it => Math.abs(mag(it.v)-lk) <= span*2);
+  if(close.length < 3) close = pool;
+  return [rnd(close), "normal"];
 }
 
 function renderKnown(){
@@ -281,26 +406,29 @@ function renderChal(){
   $("chalSub").style.display = "";
   $("chalValue").style.display = "none";
   $("guessBtns").style.display = "";
+  $("chalTag").textContent = chalKind==="wild" ? "🎲 Wild card · Number of…" : "Number of…";
   const c=$("chalCard"); c.classList.remove("slide-in"); void c.offsetWidth; c.classList.add("slide-in");
 }
+function newChallenger(){ [chal, chalKind] = pickChallenger(); }
 
 function startGame(){
   streak=0; recent=[]; $("streak").textContent=0;
-  known = ITEMS[Math.floor(Math.random()*ITEMS.length)];
+  known = rnd(BASE);
   recent.push(known);
-  chal = pickChallenger();
+  newChallenger();
   renderKnown(); renderChal();
   $("reveal").classList.remove("show");
   $("vs").className="vs"; $("vs").textContent="VS";
   $("startScreen").classList.remove("show");
   $("overScreen").classList.remove("show");
+  $("shareBox").style.display="none";
   busy=false;
 }
 
 function animateValue(el, target, final, done){
   const dur=900, t0=performance.now();
   const useLog = target > 1e6;
-  const lo = useLog ? 0 : 0, hiLog = Math.log10(target+1);
+  const hiLog = Math.log10(target+1);
   function frame(t){
     const p=Math.min(1,(t-t0)/dur), e=1-Math.pow(1-p,3);
     const cur = useLog ? Math.pow(10, hiLog*e)-1 : target*e;
@@ -308,6 +436,14 @@ function animateValue(el, target, final, done){
     if(p<1) requestAnimationFrame(frame); else done && done();
   }
   requestAnimationFrame(frame);
+}
+
+function badgesFor(item, kind){
+  const b=[];
+  if(kind==="twin") b.push(item.flip||known.flip ? ["flip","🔄 Flipped! Read carefully"] : ["twin","👀 Look-alike trap"]);
+  if(kind==="wild") b.push(["wild","🎲 Wild card"]);
+  if(item.t) b.push(["trick","🃏 Trick question"]);
+  return b.map(([c,t])=>'<span class="badge '+c+'">'+t+'</span>').join("");
 }
 
 function guess(dir){
@@ -333,6 +469,7 @@ function guess(dir){
       $("verdict").textContent = pickLine(false);
       $("btnNext").textContent="See results";
     }
+    $("badges").innerHTML = badgesFor(chal, chalKind);
     $("fact").textContent = chal.f;
     $("src").innerHTML = "Source: " + (chal.u ? '<a href="'+chal.u+'" target="_blank" rel="noopener">'+esc(chal.s)+'</a>' : esc(chal.s));
     $("reveal").classList.add("show");
@@ -344,13 +481,13 @@ function esc(s){ return s.replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt
 
 const WIN=["Nailed it!","Correct!","Big brain energy.","Yep, you knew that somehow.","Correct! Suspiciously good.","Look at you go."];
 const LOSE=["Nope!","Oof. Not even close?","The numbers betrayed you.","Wrong, but in a fun way.","Nature is weird, huh."];
-function pickLine(ok){ const a=ok?WIN:LOSE; return a[Math.floor(Math.random()*a.length)]; }
+function pickLine(ok){ return rnd(ok?WIN:LOSE); }
 
 function next(){
   if(!lastCorrect){ gameOver(); return; }
   known = chal;
-  recent.push(known); if(recent.length>20) recent.shift();
-  chal = pickChallenger();
+  recent.push(known); if(recent.length>40) recent.shift();
+  newChallenger();
   renderKnown(); renderChal();
   const k=$("knownCard"); k.classList.remove("slide-in"); void k.offsetWidth; k.classList.add("slide-in");
   $("reveal").classList.remove("show");
@@ -365,7 +502,8 @@ function rankFor(n){
   if(n<6) return "Pub Quiz Threat";
   if(n<10) return "Walking Almanac";
   if(n<15) return "Certified Fact Goblin";
-  return "Oracle of Useless Numbers";
+  if(n<25) return "Oracle of Useless Numbers";
+  return "Final Boss of Trivia Night";
 }
 function gameOver(){
   $("finalScore").textContent = streak;
@@ -375,17 +513,31 @@ function gameOver(){
   $("btnAgain").focus({preventScroll:true});
 }
 
+function shareText(){
+  return "I got a streak of "+streak+" on Higher or Lower: Absurd Edition ("+rankFor(streak)+"). Think you can beat it? "+GAME_URL;
+}
+async function shareScore(){
+  const btn=$("btnShare"), txt=shareText();
+  // Native share sheet on phones when playing on the public site
+  if(navigator.share && /github\.io$/.test(location.hostname)){
+    try{ await navigator.share({title:"Higher or Lower: Absurd Edition", text:txt}); return; }
+    catch(e){ if(e && e.name==="AbortError") return; }
+  }
+  try{ await navigator.clipboard.writeText(txt); btn.textContent="Copied with link!"; }
+  catch(e){
+    // Clipboard blocked: show the message so it can be copied by hand
+    const box=$("shareBox"); box.value=txt; box.style.display="block"; box.focus(); box.select();
+    btn.textContent="Copy it below";
+  }
+  setTimeout(()=>btn.textContent="Share score",2000);
+}
+
 $("btnStart").onclick = startGame;
 $("btnAgain").onclick = startGame;
 $("btnMore").onclick = ()=>guess("more");
 $("btnFewer").onclick = ()=>guess("fewer");
 $("btnNext").onclick = next;
-$("btnCopy").onclick = async ()=>{
-  const txt = "I got a streak of "+streak+" on Higher or Lower: Absurd Edition ("+rankFor(streak)+"). Beat that.";
-  try{ await navigator.clipboard.writeText(txt); $("btnCopy").textContent="Copied!"; }
-  catch(e){ $("btnCopy").textContent="Couldn't copy"; }
-  setTimeout(()=>$("btnCopy").textContent="Copy score",1500);
-};
+$("btnShare").onclick = shareScore;
 document.addEventListener("keydown", e=>{
   if($("startScreen").classList.contains("show") || $("overScreen").classList.contains("show")) return;
   if(e.key==="ArrowUp") guess("more");

@@ -6,9 +6,12 @@ A single-page browser game: you get a real, weirdly specific number (like the 1,
 
 ## How it works
 
-- 67 hand-picked items, each with a number, a fun fact shown after you answer, and a source.
+- 148 hand-picked items, each with a number, a fun fact shown after you answer, and a source.
+- **Trick questions** (🃏), such as the number of bones in a shark (zero) or how long the Hundred Years' War lasted (116 years).
+- **Flipped and look-alike traps** (👀): after "Earths that could fit inside Jupiter", you might get "Jupiters that could fit inside Earth". Read carefully.
+- **Difficulty ramp:** matchups get closer in size as your streak grows, with occasional **wild cards** (🎲) so the game never settles into one range.
+- **Share score:** copies (or opens the share sheet with) your streak plus a link to the game.
 - Your streak and best score are tracked. Your best score is saved in your browser.
-- After a 4-answer streak, challengers are picked closer in size to the current number, and they get even closer after 10.
 - Works on phones and desktop. On a keyboard, use ↑ for more and ↓ for fewer.
 
 ## Run it locally
@@ -31,5 +34,8 @@ Items live in the `ITEMS` array near the top of the script in `index.html`:
 | `d` | Optional display text, e.g. `"About 3 million"` or `"43 quintillion"` |
 | `f` | Fun fact shown after the guess |
 | `s` / `u` | Source name and optional link |
+| `t` | Optional `1` to mark a trick question |
+| `g` | Optional group name. Items in the same group get paired as "read carefully" traps |
+| `flip` | Optional `1` for a flipped version. Flipped items only appear right after an item from the same group |
 
 Tips: spread items across tiny, medium and huge numbers, and avoid numbers that change often (follower counts, populations) unless you date them.
