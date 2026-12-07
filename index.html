@@ -103,6 +103,13 @@
   .rules i{font-style:normal}
   .small{font-size:13px;color:var(--muted)}
   .row{display:flex;gap:10px}
+  .timer{display:flex;align-items:center;gap:10px;margin-top:2px}
+  .timerbar{flex:1;height:8px;border-radius:99px;background:rgba(0,0,0,.2);overflow:hidden}
+  .timerbar i{display:block;height:100%;width:100%;background:#fff;border-radius:99px;transform-origin:left}
+  .timer span{font-weight:800;font-size:16px;min-width:2.2em;text-align:right;font-variant-numeric:tabular-nums}
+  .timer.low .timerbar i{background:var(--lemon)}
+  .timer.low span{color:var(--lemon);animation:tick 1s infinite}
+  @keyframes tick{50%{transform:scale(1.2)}}
   .badges{display:flex;flex-wrap:wrap;gap:6px}
   .badges:empty{display:none}
   .badge{font-size:13px;font-weight:800;padding:4px 10px;border-radius:999px;background:rgba(255,255,255,.1)}
@@ -134,6 +141,7 @@
       <div class="label" id="chalLabel"></div>
       <div class="sub" id="chalSub"></div>
       <div class="value" id="chalValue" style="display:none"></div>
+      <div class="timer" id="timer"><div class="timerbar"><i id="timerBar"></i></div><span id="timerNum">30</span></div>
       <div class="btns" id="guessBtns">
         <button class="btn more" id="btnMore">▲ More</button>
         <button class="btn fewer" id="btnFewer">▼ Fewer</button>
@@ -156,7 +164,8 @@
     <div class="rules">
       <div><i>🔢</i><span>You'll see a real, weirdly specific number.</span></div>
       <div><i>🤔</i><span>Guess if the next thing has <b>more</b> or <b>fewer</b>.</span></div>
-      <div><i>🔥</i><span>Keep the streak going. Matchups get closer the longer you last.</span></div>
+      <div><i>⏱️</i><span>You get 30 seconds per question.</span></div>
+      <div><i>🔥</i><span>Keep the streak going as long as you can.</span></div>
     </div>
     <button class="btn primary" id="btnStart">Let's play</button>
     <div class="small" id="countNote"></div>
@@ -404,8 +413,25 @@ function renderChal(){
   $("chalSub").style.display = "";
   $("chalValue").style.display = "none";
   $("guessBtns").style.display = "";
-  $("chalTag").textContent = chalKind==="wild" ? "🎲 Wild card · Number of…" : "Number of…";
+  startTimer();
   const c=$("chalCard"); c.classList.remove("slide-in"); void c.offsetWidth; c.classList.add("slide-in");
+}
+// ---------- TIMER ----------
+const TIME_LIMIT = 30; // seconds per question
+let deadline=0, timerId=null;
+function startTimer(){
+  stopTimer();
+  deadline = performance.now() + TIME_LIMIT*1000;
+  $("timer").style.display=""; tickTimer();
+  timerId = setInterval(tickTimer, 100);
+}
+function stopTimer(){ if(timerId){ clearInterval(timerId); timerId=null; } }
+function tickTimer(){
+  const left = Math.max(0, deadline - performance.now());
+  $("timerBar").style.transform = "scaleX("+(left/(TIME_LIMIT*1000))+")";
+  $("timerNum").textContent = Math.ceil(left/1000) + "s";
+  $("timer").classList.toggle("low", left <= 10000);
+  if(left <= 0){ stopTimer(); guess("timeout"); }
 }
 function newChallenger(){ [chal, chalKind] = pickChallenger(); }
 
@@ -446,6 +472,7 @@ function badgesFor(item, kind){
 
 function guess(dir){
   if(busy) return; busy=true;
+  stopTimer(); $("timer").style.display="none";
   $("guessBtns").style.display="none";
   $("chalSub").style.display="none";
   const v=$("chalValue"); v.style.display="";
@@ -464,7 +491,7 @@ function guess(dir){
       vs.className="vs bad"; vs.textContent="✗";
       $("chalCard").classList.add("shake"); setTimeout(()=>$("chalCard").classList.remove("shake"),450);
       $("verdict").className="verdict bad";
-      $("verdict").textContent = pickLine(false);
+      $("verdict").textContent = dir==="timeout" ? "⏰ Time's up!" : pickLine(false);
       $("btnNext").textContent="See results";
     }
     $("badges").innerHTML = badgesFor(chal, chalKind);
@@ -504,6 +531,7 @@ function rankFor(n){
   return "Final Boss of Trivia Night";
 }
 function gameOver(){
+  stopTimer();
   $("finalScore").textContent = streak;
   $("rankTitle").textContent = rankFor(streak);
   $("overMsg").textContent = streak>=best && streak>0 ? "New personal best! 🎉" : "Your best is " + best + ". Run it back?";
