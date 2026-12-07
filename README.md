@@ -6,7 +6,7 @@ A single-page browser game: you get a real, weirdly specific number (like the 1,
 
 ## How it works
 
-- 148 hand-picked items, each with a number, a fun fact shown after you answer, and a source.
+- 202 hand-picked items, each with a number, a fun fact shown after you answer, and a source.
 - **Trick questions** (🃏), such as the number of bones in a shark (zero) or how long the Hundred Years' War lasted (116 years).
 - **Flipped and look-alike traps** (👀): after "Earths that could fit inside Jupiter", you might get "Jupiters that could fit inside Earth". Read carefully.
 - **Difficulty ramp:** matchups get closer in size as your streak grows, with occasional **wild cards** (🎲) so the game never settles into one range.

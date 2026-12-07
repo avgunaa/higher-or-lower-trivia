@@ -168,7 +168,6 @@
       <div><i>🔥</i><span>Keep the streak going as long as you can.</span></div>
     </div>
     <button class="btn primary" id="btnStart">Let's play</button>
-    <div class="small" id="countNote"></div>
   </div>
 </div>
 
@@ -349,6 +348,63 @@ const ITEMS = [
  {l:"Holes on a standard golf course", v:18, f:"St Andrews cut its course from 22 holes to 18 in 1764, and everyone copied it.", s:"Standard golf history"},
  {l:"Sides on a UK 50p coin", v:7, f:"The curved sides keep its width the same all the way round, so it works in coin machines.", s:"Royal Mint"},
  {l:"Minutes in a week", v:10080, f:"7 × 24 × 60.", s:"Math"},
+ // ---- animals, round 2 ----
+ {g:"sleep", l:"Hours a koala can sleep in a day", v:22, d:"Up to 22", f:"Eucalyptus leaves give so little energy that koalas spend most of the day snoozing.", s:"CBC", u:"https://www.cbc.ca/documentaries/the-nature-of-things/a-not-at-all-exhaustive-list-of-how-and-how-much-animals-sleep-1.6367772"},
+ {g:"sleep", t:1, l:"Hours a horse may sleep in a day", v:3, d:"As few as 3", f:"Horses get by on very little sleep, and much of it standing up.", s:"CBC", u:"https://www.cbc.ca/documentaries/the-nature-of-things/a-not-at-all-exhaustive-list-of-how-and-how-much-animals-sleep-1.6367772"},
+ {g:"sleep", t:1, l:"Power naps a worker ant takes each day", v:250, d:"About 250", f:"Each nap lasts about a minute, adding up to almost five hours of sleep.", s:"CBC", u:"https://www.cbc.ca/documentaries/the-nature-of-things/a-not-at-all-exhaustive-list-of-how-and-how-much-animals-sleep-1.6367772"},
+ {l:"Hours a giant panda spends eating each day", v:14, d:"Up to 14", f:"Bamboo is so low in nutrients that pandas have to eat almost nonstop.", s:"Smithsonian's National Zoo", u:"https://www.nationalzoo.si.edu/animals/news/keep-national-zoos-pandas-satisfied-staff-prepare-endless-supply-bamboo"},
+ {g:"heartrate", t:1, l:"Heartbeats per minute of a diving blue whale", v:2, d:"As few as 2", f:"The largest animal ever has one of the slowest heartbeats ever measured.", s:"Stanford / PNAS (2019)", u:"https://news.stanford.edu/2019/11/25/first-ever-recording-blue-whales-heart-rate/"},
+ {g:"heartrate", l:"Heartbeats per minute of a flying hummingbird", v:1260, d:"Up to 1,260", f:"At night they can slow it right down to save energy.", s:"Bob Vila / San Diego Zoo", u:"https://www.bobvila.com/articles/hummingbird-facts"},
+ {g:"heartrate", l:"Heartbeats per minute of a resting human", v:70, d:"About 70", f:"Anywhere from about 60 to 100 is normal for adults.", s:"Standard human physiology"},
+ {g:"stararms", l:"Arms on a sunflower sea star", v:24, d:"Up to 24", f:"Babies start with five arms and keep adding more as they grow.", s:"US National Park Service", u:"https://www.nps.gov/chis/learn/nature/sunflower-star.htm"},
+ {g:"stararms", l:"Arms on a typical starfish", v:5, f:"Most sea stars have five, but a few species have far more.", s:"Standard marine biology"},
+ {g:"bees", l:"Flowers bees must visit to make a pound of honey", v:2000000, d:"About 2 million", f:"That's a lot of flying for one jar.", s:"NASA HoneyBeeNet", u:"https://honeybeenet.gsfc.nasa.gov/Honeybees/Basics.htm"},
+ {g:"bees", l:"Eggs a queen honeybee can lay in one day", v:2000, d:"Up to 2,000", f:"She's the only bee in the hive laying eggs.", s:"NASA HoneyBeeNet", u:"https://honeybeenet.gsfc.nasa.gov/Honeybees/Basics.htm"},
+ {g:"bees", t:1, l:"Teaspoons of honey one worker bee makes in her life", v:1/12, d:"1/12", f:"Just a few drops each. It takes a whole hive to fill a jar.", s:"NBC News", u:"https://www.nbcnews.com/id/wbna17953135"},
+ {g:"bees", l:"Bees in an average hive", v:50000, d:"About 50,000", f:"All of them answer to a single queen.", s:"NASA HoneyBeeNet", u:"https://honeybeenet.gsfc.nasa.gov/Honeybees/Basics.htm"},
+ {l:"Quills on a North American porcupine", v:30000, d:"About 30,000", f:"They can't shoot them, but loose quills come off easily in an attacker.", s:"San Diego Zoo", u:"https://animals.sandiegozoo.org/node/206"},
+ {g:"hair", l:"Hairs per square inch of sea otter fur", v:1000000, d:"Up to 1 million", f:"The densest fur of any animal. It keeps them warm with no blubber.", s:"Minnesota DNR", u:"https://dnr.state.mn.us/mcvmagazine/issues/2022/jan-feb/fur.html"},
+ {g:"hair", t:1, l:"Hairs on an entire human head", v:100000, d:"About 100,000", f:"A sea otter packs more than that into one square inch of skin.", s:"Minnesota DNR", u:"https://dnr.state.mn.us/mcvmagazine/issues/2022/jan-feb/fur.html"},
+ {g:"lifespan", l:"Years a Greenland shark can live", v:272, d:"At least 272", f:"The longest-lived vertebrate known. One may have been nearly 400.", s:"Nature", u:"https://www.nature.com/articles/nature.2016.20406"},
+ {g:"lifespan", t:1, l:"Years before a Greenland shark is old enough to breed", v:150, d:"About 150", f:"They grow less than an inch a year.", s:"PBS NewsHour", u:"https://www.pbs.org/newshour/science/meet-the-oldest-known-vertebrate-in-the-world"},
+ {g:"lifespan", l:"Years a bowhead whale can live", v:211, f:"The previous record-holder before the Greenland shark.", s:"Scientific American", u:"https://www.scientificamerican.com/article/near-blind-shark-is-world-s-longest-lived-vertebrate1/"},
+ {g:"lifespan", t:1, l:"Minutes an adult female of one mayfly species lives", v:5, d:"Under 5", f:"Dolania americana females lay their eggs and die within minutes. The shortest adult life of any insect.", s:"University of Florida Book of Insect Records", u:"https://entnemdept.ufl.edu/walker/ufbir/chapters/chapter_37.shtml"},
+ {t:1, l:"Eyes on a horseshoe crab", v:10, f:"Including light sensors on its tail. It's more closely related to spiders than to crabs.", s:"Maryland DNR", u:"https://dnr.maryland.gov/ccs/Pages/horseshoecrab-anatomy.aspx"},
+ {g:"chambers", t:1, l:"Chambers in a cockroach's heart", v:13, f:"Most insects just have a simple tube.", s:"Frontiers for Young Minds", u:"https://kids.frontiersin.org/articles/10.3389/frym.2020.540440"},
+ {g:"chambers", l:"Chambers in a human heart", v:4, f:"Two atria and two ventricles.", s:"Standard human anatomy"},
+ {g:"chambers", l:"Chambers in a fish's heart", v:2, f:"One atrium and one ventricle.", s:"Frontiers for Young Minds", u:"https://kids.frontiersin.org/articles/10.3389/frym.2020.540440"},
+ {l:"Chicken eggs equal to one ostrich egg", v:24, d:"About 24", f:"The biggest egg of any living bird, with a shell about ten times thicker.", s:"PetKeen", u:"https://petkeen.com/ostrich-eggs/"},
+ {g:"preg", t:1, l:"Months an elephant is pregnant", v:22, f:"The longest pregnancy of any mammal.", s:"National Geographic", u:"https://www.nationalgeographic.com/animals/article/mammals-have-extremely-diverse-pregnancies-heres-why"},
+ {g:"preg", t:1, l:"Days a Virginia opossum is pregnant", v:12, d:"About 12", f:"The shortest known mammal pregnancy. The babies finish growing in the pouch.", s:"Britannica", u:"https://www.britannica.com/science/gestation"},
+ {g:"preg", l:"Days a house mouse is pregnant", v:19, f:"And then 12 to 20 babies at a time.", s:"National Geographic", u:"https://www.nationalgeographic.com/animals/article/mammals-have-extremely-diverse-pregnancies-heres-why"},
+ {g:"preg", l:"Months a human is pregnant", v:9, f:"About 40 weeks.", s:"Standard human biology"},
+ {l:"Species of penguin", v:18, f:"Only one, the Galápagos penguin, lives north of the equator.", s:"BirdLife International", u:"https://birdlife.org/birds/list-of-penguin-species"},
+ {g:"taste", l:"Taste buds on a large catfish", v:175000, d:"Up to 175,000", f:"They cover its whole body, so a catfish tastes with its skin.", s:"Live Science", u:"https://www.livescience.com/32970-what-animal-has-the-best-sense-of-taste.html"},
+ {g:"taste", l:"Taste buds in a human mouth", v:10000, d:"About 10,000", f:"A big catfish has more than 17 times as many.", s:"Live Science", u:"https://www.livescience.com/32970-what-animal-has-the-best-sense-of-taste.html"},
+ {g:"color", t:1, l:"Types of color receptor in a mantis shrimp's eye", v:12, f:"Yet tests show it's worse than humans at telling similar colors apart.", s:"University of Queensland", u:"https://www.uq.edu.au/news/node/112949"},
+ {g:"color", l:"Types of color receptor in a human eye", v:3, f:"Red, green and blue cones.", s:"Discover Magazine", u:"https://www.discovermagazine.com/mantis-shrimps-bizarre-eyesight-finally-figured-out-11242"},
+ {g:"color", l:"Types of color receptor in a dog's eye", v:2, f:"Blue and green, so reds look muddy to them.", s:"Discover Magazine", u:"https://www.discovermagazine.com/mantis-shrimps-bizarre-eyesight-finally-figured-out-11242"},
+ {g:"platypus", t:1, l:"Nipples on a mother platypus", v:0, f:"None! Milk seeps out through her skin and the babies lap it up.", s:"Britannica Kids", u:"https://kids.britannica.com/students/article/platypus/276463"},
+ {g:"platypus", l:"Eggs a platypus usually lays", v:2, f:"One of only two kinds of mammal that lay eggs. The other is the echidna.", s:"Britannica Kids", u:"https://kids.britannica.com/students/article/platypus/276463"},
+ {t:1, l:"Claws on each back foot of a two-toed sloth", v:3, f:"'Two-toed' only describes the front feet.", s:"San Diego Zoo Wildlife Alliance", u:"https://ielc.libguides.com/sdzg/factsheets/twotoedsloths/characteristics"},
+ {l:"Toes on each foot of an ostrich", v:2, f:"The only bird with just two toes. It helps them run fast.", s:"Standard zoology"},
+ {g:"tentacles", t:1, l:"Tentacles on an octopus", v:0, f:"None! Those are arms. Tentacles only have suckers at the tip.", s:"Standard marine biology"},
+ {g:"tentacles", l:"Tentacles on a squid", v:2, f:"Plus eight arms. The two long tentacles shoot out to grab prey.", s:"Standard marine biology"},
+ {l:"Legs on a lobster", v:10, f:"Including the two big claws.", s:"Standard zoology"},
+ {t:1, l:"Compartments in a cow's stomach", v:4, f:"It's technically one stomach, split into four chambers.", s:"Standard zoology"},
+ {g:"teeth", l:"Teeth in an adult dog", v:42, f:"Puppies have just 28 baby teeth.", s:"Standard veterinary anatomy"},
+ {g:"teeth", l:"Teeth in an adult cat", v:30, f:"Fewer than you have.", s:"Standard veterinary anatomy"},
+ {g:"teeth", l:"Teeth in an adult human", v:32, f:"Counting all four wisdom teeth.", s:"Standard human anatomy"},
+ {g:"species", l:"Living species of elephant", v:3, f:"African bush, African forest and Asian elephants.", s:"Standard zoology"},
+ {g:"species", l:"Living species of bear", v:8, f:"Including the giant panda.", s:"Standard zoology"},
+ {g:"species", l:"Living species of rhino", v:5, f:"Two in Africa and three in Asia.", s:"Standard zoology"},
+
+ // ---- a few more for fun ----
+ {l:"Seconds in a day", v:86400, f:"24 × 60 × 60.", s:"Math"},
+ {l:"Tiles in an English Scrabble set", v:100, f:"Including two blanks.", s:"Standard game rules"},
+ {l:"Spaces around a Monopoly board", v:40, f:"Go, Jail, Free Parking and Go to Jail sit in the four corners.", s:"Standard game rules"},
+ {l:"Numbers on a European roulette wheel", v:37, f:"1 to 36, plus a single zero.", s:"Standard game rules"},
+ {l:"Countries in Africa", v:54, f:"The most of any continent.", s:"United Nations"},
 ];
 
 // ---------- HELPERS ----------
@@ -368,7 +424,6 @@ const GAME_URL = "https://avgunaa.github.io/higher-or-lower-trivia/";
 const BASE = ITEMS.filter(it => !it.flip);   // flipped versions only show up as a "read carefully" follow-up
 let known, chal, chalKind="normal", streak=0, best=+(load("hol_best")||0), recent=[], busy=false, lastCorrect=false;
 $("best").textContent = best;
-$("countNote").textContent = ITEMS.length + " fact-checked oddities, trick questions and traps";
 
 const rnd = a => a[Math.floor(Math.random()*a.length)];
 const mag = v => v<=0 ? -3 : Math.log10(v);       // size on a log scale (zero counts as tiny)
