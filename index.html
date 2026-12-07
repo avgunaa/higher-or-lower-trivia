@@ -54,7 +54,8 @@
   }
   .vs.ok{background:var(--mint);border-color:#fff;color:var(--ink)}
   .vs.bad{background:var(--coral);border-color:#fff;color:#fff}
-  .btns{display:flex;gap:10px;margin-top:6px}
+  .btns{display:flex;flex-direction:column;gap:10px;margin-top:6px}
+  .btn.more b,.btn.fewer b{font-weight:800}
   .btn{
     appearance:none;border:0;cursor:pointer;font-family:inherit;font-weight:800;font-size:18px;
     padding:14px 16px;border-radius:16px;flex:1;transition:transform .08s, filter .15s;
@@ -62,8 +63,12 @@
   }
   .btn:active{transform:scale(.97)}
   .btn:focus-visible{outline:3px solid var(--lemon);outline-offset:2px}
-  .btn.more{background:#fff;color:#e0434f}
-  .btn.fewer{background:rgba(0,0,0,.22);color:#fff;border:2px solid rgba(255,255,255,.7)}
+  .btn.more{background:#fff;color:#1d1330}
+  .btn.more .arr{color:#1fb985}
+  .btn.fewer{background:#2a1450;color:#fff}
+  .btn.fewer .arr{color:#ff8a7a}
+  .btn .arr{font-size:20px}
+  .btn.more,.btn.fewer{font-weight:600;justify-content:flex-start;padding:15px 18px;font-size:17px;text-align:left}
   .btn.primary{background:var(--lemon);color:var(--ink)}
   .btn.ghost{background:rgba(255,255,255,.1);color:#fff;border:1px solid rgba(255,255,255,.2)}
 
@@ -110,6 +115,8 @@
   .timer.low .timerbar i{background:var(--lemon)}
   .timer.low span{color:var(--lemon);animation:tick 1s infinite}
   @keyframes tick{50%{transform:scale(1.2)}}
+  @media (min-width:760px){ .card.challenger{padding-left:44px} }
+  @media (max-width:759px){ .card{min-height:0;padding:18px 18px;gap:8px} .card.known{padding-bottom:28px} .card.challenger{padding-top:30px} }
   .badges{display:flex;flex-wrap:wrap;gap:6px}
   .badges:empty{display:none}
   .badge{font-size:13px;font-weight:800;padding:4px 10px;border-radius:999px;background:rgba(255,255,255,.1)}
@@ -143,8 +150,8 @@
       <div class="value" id="chalValue" style="display:none"></div>
       <div class="timer" id="timer"><div class="timerbar"><i id="timerBar"></i></div><span id="timerNum">30</span></div>
       <div class="btns" id="guessBtns">
-        <button class="btn more" id="btnMore">▲ More</button>
-        <button class="btn fewer" id="btnFewer">▼ Fewer</button>
+        <button class="btn more" id="btnMore"></button>
+        <button class="btn fewer" id="btnFewer"></button>
       </div>
     </div>
   </div>
@@ -465,8 +472,11 @@ function renderKnown(){
 }
 function renderChal(){
   $("chalLabel").textContent = chal.l;
-  $("chalSub").innerHTML = "More or fewer than <b>"+show(known)+"</b>?";
+  $("chalSub").textContent = (innerWidth >= 760 ? "Compared with the card on the left" : "Compared with the card above") + ", it has…";
   $("chalSub").style.display = "";
+  const kv = esc(show(known).replace(/^(About|Up to|At least|As few as|Under)\b/, m=>m.toLowerCase()));
+  $("btnMore").innerHTML  = '<span class="arr">▲</span><span>More than <b>'+kv+'</b></span>';
+  $("btnFewer").innerHTML = '<span class="arr">▼</span><span>Fewer than <b>'+kv+'</b></span>';
   $("chalValue").style.display = "none";
   $("guessBtns").style.display = "";
   startTimer();
