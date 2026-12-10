@@ -6,7 +6,7 @@ A single-page browser game: you get a real, weirdly specific number (like the 1,
 
 ## How it works
 
-- 202 hand-picked items, each with a number, a fun fact shown after you answer, and a source.
+- 505 hand-picked items across food, sports, music, language, the body, oceans, animals, geography, space, tech, history, games and more, each with a number, a fun fact shown after you answer, and a source.
 - **Trick questions** (🃏), such as the number of bones in a shark (zero) or how long the Hundred Years' War lasted (116 years).
 - **Flipped and look-alike traps** (👀): after "Earths that could fit inside Jupiter", you might get "Jupiters that could fit inside Earth". Read carefully.
 - **Difficulty ramp:** matchups get closer in size as your streak grows, with occasional **wild cards** (🎲) so the game never settles into one range.
@@ -16,11 +16,11 @@ A single-page browser game: you get a real, weirdly specific number (like the 1,
 
 ## Run it locally
 
-It's one HTML file with no build step and no dependencies. Open `index.html` in a browser.
+Two static files (`index.html` and `facts.js`), no build step and no dependencies. Open `index.html` in a browser.
 
 ## Adding facts
 
-Items live in the `ITEMS` array near the top of the script in `index.html`:
+Items live in the `ITEMS` array in `facts.js`:
 
 ```js
 {l:"Steps to the top of the Eiffel Tower", v:1665,
